@@ -2,7 +2,7 @@
 (function () {
   const BANNER = '세마고 정보'; // 학교 건물에 걸린 현수막 글자. 여기만 고치면 바뀐다
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // o.banner: 현수막 글자(게임 칸에서는 칠 낱말과 헷갈리므로 넣지 않는다), o.petals·o.rain: 개수
+  // o.banner: 현수막 글자, o.track: 운동장 바닥에도 쓸지, o.petals·o.rain: 개수
   function scene(cv, o) {
     const g = cv.getContext('2d'), base = document.createElement('canvas'); let W = 0, H = 0, bits = [], last = 0;
     function draw() {
@@ -23,10 +23,15 @@
       disc(cx, gy - th + 46 * u, 31 * u, '#fff'); b.strokeStyle = '#17324d'; b.lineWidth = 4 * u; b.beginPath(); b.arc(cx, gy - th + 46 * u, 31 * u, 0, 7); b.moveTo(cx, gy - th + 26 * u); b.lineTo(cx, gy - th + 46 * u); b.lineTo(cx + 15 * u, gy - th + 53 * u); b.stroke();
       for (let f = 0; f < 3; f++) for (let i = 0; i < 10; i++) { const wx = x0 + (i + .5) * bw / 10 - 24 * u; if (Math.abs(wx + 24 * u - cx) < tw / 2 + 12 * u) continue; const wy = y0 + 18 * u + f * 60 * u; b.fillStyle = '#fff'; b.fillRect(wx - 3 * u, wy - 3 * u, 54 * u, 42 * u); b.fillStyle = '#8fcbf0'; b.fillRect(wx, wy, 48 * u, 36 * u); b.fillStyle = 'rgba(255,255,255,.75)'; b.fillRect(wx + 22 * u, wy, 4 * u, 36 * u); }
       b.fillStyle = '#8a5a3c'; b.fillRect(cx - 36 * u, gy - 70 * u, 72 * u, 70 * u); b.fillStyle = '#bfe6fb'; b.fillRect(cx - 30 * u, gy - 64 * u, 27 * u, 58 * u); b.fillRect(cx + 3 * u, gy - 64 * u, 27 * u, 58 * u);
-      if (o.banner) { const by = gy - th + 98 * u; b.font = `${44 * u}px DoHyeon,sans-serif`; const w = Math.max(200 * u, b.measureText(o.banner).width + 80 * u); b.fillStyle = '#fff'; b.strokeStyle = '#ff7f9f'; b.lineWidth = 5 * u; b.fillRect(cx - w / 2, by, w, 62 * u); b.strokeRect(cx - w / 2, by, w, 62 * u); b.fillStyle = '#c92a55'; b.textAlign = 'center'; b.textBaseline = 'middle'; b.fillText(o.banner, cx, by + 33 * u); }
+      if (o.banner) { // 시계 아래의 작은 현수막
+        const fs = Math.max(17, 30 * u), by = gy - th + 88 * u, h = fs * 1.6; b.font = `${fs}px Jua,sans-serif`; const w = b.measureText(o.banner).width + fs * 1.5;
+        b.fillStyle = '#fff'; b.strokeStyle = '#ff7f9f'; b.lineWidth = 3; b.beginPath(); if (b.roundRect) b.roundRect(cx - w / 2, by, w, h, h * .4); else b.rect(cx - w / 2, by, w, h); b.fill(); b.stroke();
+        b.fillStyle = '#c92a55'; b.textAlign = 'center'; b.textBaseline = 'middle'; b.fillText(o.banner, cx, by + h * .54);
+      }
       // 운동장과 트랙
       b.fillStyle = '#9bd88a'; b.fillRect(0, gy, W, H - gy); b.fillStyle = '#f0b48c'; b.beginPath(); b.ellipse(cx, H + 30 * u, W * .52, (H - gy) * .98, 0, 0, 7); b.fill();
       b.strokeStyle = 'rgba(255,255,255,.85)'; b.lineWidth = 3 * u; for (const k of [.9, .78]) { b.beginPath(); b.ellipse(cx, H + 30 * u, W * .52 * k, (H - gy) * .98 * k, 0, 0, 7); b.stroke(); }
+      if (o.banner && o.track) { const fs = Math.max(20, 28 * u); b.font = `${fs}px Jua,sans-serif`; b.textAlign = 'center'; b.textBaseline = 'middle'; b.lineWidth = 6; b.lineJoin = 'round'; b.strokeStyle = '#fff'; b.fillStyle = '#b4472b'; b.strokeText(o.banner, cx, H - fs * 1.15); b.fillText(o.banner, cx, H - fs * 1.15); } // 운동장 바닥 글자
       // 벚나무
       const tree = (x, s) => { const q = s * u; b.fillStyle = '#8a5a3c'; b.fillRect(x - 8 * q, gy - 92 * q, 16 * q, 104 * q); for (const [dx, dy, z, c] of [[-44,-112,46,'#ffc2d4'],[42,-114,48,'#ffb3c9'],[0,-156,56,'#ffcfdd'],[-22,-104,40,'#ffd9e5'],[24,-136,38,'#ffe3ec']]) disc(x + dx * q, gy + dy * q, z * q, c); };
       for (const [x, s] of [[.045, 1.35], [.15, 1], [.85, 1.05], [.955, 1.4]]) tree(W * x, s);
@@ -46,12 +51,13 @@
     }
     new ResizeObserver(size).observe(cv); size();
     const redraw = () => { if (W) { draw(); paint(0); } };
-    if (document.fonts) document.fonts.load('20px DoHyeon', '가').then(redraw).catch(() => {});
+    if (document.fonts) document.fonts.load('20px Jua', '가').then(redraw).catch(() => {});
     if (!still) (function loop(t) { if (t - last > 33 && cv.clientWidth) { paint(Math.min(60, t - last)); last = t; } requestAnimationFrame(loop); })(0);
-    return { set(t) { o.banner = t; redraw(); if (document.fonts) document.fonts.load('20px DoHyeon', t || '가').then(redraw).catch(() => {}); } };
+    return { set(t) { o.banner = t; redraw(); if (document.fonts) document.fonts.load('20px Jua', t || '가').then(redraw).catch(() => {}); } };
   }
-  const main = scene(document.getElementById('scene'), { banner: BANNER, petals: 20, rain: 14 });
-  const f = document.getElementById('fieldScene'), field = f && scene(f, { petals: 14, rain: 22 });
-  // 혼자 연습에서만 쓰는 현수막. reset()을 부르면 기본 문구로 돌아간다(팀전 게임 칸에는 현수막이 없다)
-  window.Banner = { base: BANNER, set(t) { main.set(t); if (field) field.set(t); }, reset() { main.set(BANNER); if (field) field.set(''); } };
+  const main = scene(document.getElementById('scene'), { banner: BANNER, track: true, petals: 20, rain: 14 });
+  const f = document.getElementById('fieldScene'), field = f && scene(f, { banner: BANNER, petals: 14, rain: 22 });
+  // 팀전에서는 선생님이 정한 글자, 혼자 연습에서는 학생이 정한 글자로 바꾼다. reset()은 기본 글자로
+  let now = BANNER;
+  window.Banner = { base: BANNER, set(t) { t = t || BANNER; if (t === now) return; now = t; main.set(t); if (field) field.set(t); }, reset() { this.set(BANNER); } };
 })();

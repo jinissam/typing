@@ -27,7 +27,13 @@
   const names = () => { const n = T.teamNames(today(), extra); $('nameA').value = n[0]; $('nameB').value = n[1]; };
   names(); $('reroll').onclick = () => { extra++; names(); };
   const settings = () => ({ cls:val('cls'), lang:val('lang'), stage:+val('stage'), min:+val('min'), help:val('help') });
-  const teams = () => ({ teamA:$('nameA').value.trim() || '노랑 팀', teamB:$('nameB').value.trim() || '파랑 팀' });
+  // 학교 현수막 글자: 방 정보에 담겨 학생 화면으로 전달된다
+  const bannerOf = () => $('bannerText').value.trim() || Banner.base;
+  $('bannerText').value = LS.get('taja-banner-t', '') || Banner.base; Banner.set(bannerOf());
+  $('bannerText').oninput = () => { LS.set('taja-banner-t', $('bannerText').value.trim()); Banner.set(bannerOf()); };
+  $('bannerText').onblur = () => { $('bannerText').value = bannerOf(); };
+  $('bannerReset').onclick = () => { LS.set('taja-banner-t', ''); $('bannerText').value = Banner.base; Banner.reset(); };
+  const teams = () => ({ banner:bannerOf(), teamA:$('nameA').value.trim() || '노랑 팀', teamB:$('nameB').value.trim() || '파랑 팀' });
   function openSetup() {
     show('t-setup'); $('title').textContent = '타자 빗물 대작전'; $('demoNote').hidden = !IS_DEMO; $('setupErr').textContent = '';
     $('cancelEdit').hidden = !editing;

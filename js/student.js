@@ -52,7 +52,7 @@
   }
   let sawTeam = false, sawNick = false;
   function leave(msg) {
-    if (!joined) return; joined = false; sawTeam = sawNick = false; offs.forEach(f => f()); stopGame(); meta = null;
+    if (!joined) return; joined = false; sawTeam = sawNick = false; offs.forEach(f => f()); stopGame(); meta = null; Banner.reset();
     $('code').value = ''; show('s-join'); $('joinErr').textContent = msg; $('code').focus();
   }
   const cls = () => team === 'b' ? 'B' : 'A';
@@ -61,6 +61,8 @@
     const name = meta && team ? meta['team' + cls()] : '';
     $('wTeam').textContent = name || '팀을 정하는 중'; $('pTeam').textContent = name; $('wMe').textContent = nick;
     if (meta && meta.state === 'lobby') { $('wMsg').textContent = `${meta.lang === 'ko' ? '한글' : '영문'} · ${T.stageName(meta.lang, meta.stage)}. 선생님이 시작하면 바로 게임이 열립니다.`; }
+    else if (!meta || !team) $('wMsg').textContent = '선생님 화면에서 팀을 정하고 있어요.';
+    if (meta) Banner.set(meta.banner);
     if (meta && meta.state === 'ended') showEnd();
   }
   function tug() {
@@ -173,7 +175,7 @@
 
   function showEnd() {
     show('s-wait');
-    $('wMsg').textContent = meta.state === 'ended' ? '결과는 앞 화면에서 확인하세요. 다음 판을 기다려 주세요.' : '끝! 점수를 모으는 중입니다. 앞 화면을 보세요.';
+    $('wMsg').textContent = meta.state === 'ended' ? '결과는 앞 화면에서 확인하세요. 선생님이 다음 판을 준비하고 있어요.' : '끝! 점수를 모으는 중입니다. 앞 화면을 보세요.';
     if (!stats || round !== meta.round) return;
     $('myStats').innerHTML = cells(stats, (meta.endAt - meta.startAt) / 60000);
     $('myStats').hidden = false;

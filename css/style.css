@@ -1,3 +1,5 @@
+@font-face{font-family:Jua;src:url(../fonts/jua-latin.woff2) format('woff2');unicode-range:U+0020-00FF}
+@font-face{font-family:Jua;src:url(../fonts/jua.woff2) format('woff2');unicode-range:U+1100-11FF,U+3130-318F,U+AC00-D7A3}
 @font-face{font-family:DoHyeon;src:url(../fonts/dohyeon-latin.woff2) format('woff2');unicode-range:U+0020-00FF}
 @font-face{font-family:DoHyeon;src:url(../fonts/dohyeon.woff2) format('woff2');unicode-range:U+1100-11FF,U+3130-318F,U+AC00-D7A3}
 :root{
@@ -185,3 +187,7 @@ tr.pick{cursor:pointer} tr.pick:hover{background:#e4f3fd}
 .quick{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px 14px} .quick legend{margin-bottom:6px} .quick label{font-weight:700;font-size:16px} .quick .long{grid-column:1/-1} .quick select{margin-top:3px;padding:.4em .6em;font-weight:700} .lobby .bigcode{font-size:clamp(80px,11vw,190px)}
 @media(prefers-reduced-motion:reduce){.timeup>div,.hud .time.last{animation:none}}
 .lobby .bigcode{font-size:clamp(76px,8.6vw,170px)} .quick{margin-top:8px;gap:6px 12px} .quick select{padding:.22em .5em} .lobby>section{padding:16px 20px} .lobby .actions{margin-top:12px!important}
+/* 대기 문구 */
+.hold{display:inline-flex;align-items:center;gap:7px;margin:0 0 .5em;padding:.34em .9em;border-radius:999px;background:#ffe3ea;color:#c92a55;font-family:Jua,var(--disp);font-size:clamp(24px,2.5vw,34px);line-height:1.2} .hold span{margin-right:5px}
+.hold i{width:9px;height:9px;border-radius:50%;background:#c92a55;animation:hop 1.2s ease-in-out infinite} .hold i:nth-of-type(2){animation-delay:.18s} .hold i:nth-of-type(3){animation-delay:.36s} @keyframes hop{0%,60%,100%{transform:none}30%{transform:translateY(-9px)}}
+@media(prefers-reduced-motion:reduce){.hold i{animation:none}}
