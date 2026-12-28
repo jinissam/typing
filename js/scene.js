@@ -1,6 +1,6 @@
 // 맑은 봄날의 학교. 풍경은 한 번만 그리고 꽃잎과 가랑비만 움직여 오래된 컴퓨터에서도 가볍다.
 (function () {
-  const BANNER = '정보'; // 학교 건물에 걸린 현수막 글자. 여기만 고치면 바뀐다
+  const BANNER = '세마고 정보'; // 학교 건물에 걸린 현수막 글자. 여기만 고치면 바뀐다
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // o.banner: 현수막 글자(게임 칸에서는 칠 낱말과 헷갈리므로 넣지 않는다), o.petals·o.rain: 개수
   function scene(cv, o) {
