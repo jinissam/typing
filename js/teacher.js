@@ -35,7 +35,7 @@
   $('bannerReset').onclick = () => { LS.set('taja-banner-t', ''); $('bannerText').value = Banner.base; Banner.reset(); };
   const teams = () => ({ banner:bannerOf(), teamA:$('nameA').value.trim() || '노랑 팀', teamB:$('nameB').value.trim() || '파랑 팀' });
   function openSetup() {
-    show('t-setup'); $('title').textContent = '타자 빗물 대작전'; $('demoNote').hidden = !IS_DEMO; $('setupErr').textContent = '';
+    show('t-setup'); $('title').textContent = '타자 대작전'; $('demoNote').hidden = !IS_DEMO; $('setupErr').textContent = '';
     $('cancelEdit').hidden = !editing;
     $('openBtn').textContent = editing ? '이 설정으로 준비하기' : '방 열기';
     document.querySelectorAll('input[name=cls]').forEach(i => i.disabled = editing);
