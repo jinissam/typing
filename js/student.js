@@ -1,8 +1,9 @@
 (function () {
-  const $ = id => document.getElementById(id), T = window.Taja, store = makeStore('student');
+  const $ = id => document.getElementById(id), T = window.Taja; let store = null; // 입장할 때 연결한다. 혼자 연습은 Firebase에 접속하지 않는다.
   let code, meta, team, stats, game, round, joined = false, online = true, offs = [], cd, lastSent = '', live = { a:0, b:0 }, nick = '';
+  const now = () => store ? store.now() : Date.now(); let solo = null;
   $('demo').hidden = !IS_DEMO;
-  const show = id => ['s-join','s-wait','s-play'].forEach(s => $(s).hidden = s !== id);
+  const show = id => ['s-join','s-wait','s-play','s-solo'].forEach(s => $(s).hidden = s !== id);
   const P = s => `rooms/${code}/${s}`, mine = s => P(`players/${store.uid}/${s}`);
   try { $('nick').value = localStorage.getItem('taja-nick') || ''; } catch (e) {}
   const q = new URLSearchParams(location.search).get('code'); if (/^\d{4}$/.test(q || '')) $('code').value = q;
@@ -18,7 +19,7 @@
     if (BAD.test(nick)) return err('친구들이 함께 보는 이름이에요. 다른 닉네임으로 해 주세요.');
     err(''); $('joinBtn').disabled = true; $('joinBtn').textContent = '들어가는 중…';
     try {
-      await limit(store.signIn()); code = c;
+      connect(); await limit(store.signIn()); code = c;
       const m = await limit(store.get(P('meta')));
       if (!m) { err('그런 방이 없어요. 입장 코드를 다시 확인해 주세요.'); return; }
       const old = await limit(store.get(P('players/' + store.uid)));
@@ -34,10 +35,10 @@
   $('sfx').onchange = e => { if (e.target.checked) { Sound.volume(.4); Sound.effect('prize', 1); } };
   const limit = p => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('slow')), 12000))]);
 
-  store.onConnection(ok => {
-    online = ok; $('offline').hidden = ok || !joined;
-    if (ok && joined) hello();
-  });
+  function connect() {
+    if (store) return; store = makeStore('student');
+    store.onConnection(ok => { online = ok; $('offline').hidden = ok || !joined; if (ok && joined) hello(); });
+  }
   function hello() { store.leaveFlag(mine('online')); store.set(mine('online'), true).catch(() => {}); send(true); }
 
   function enter() {
@@ -72,40 +73,41 @@
   async function sync() {
     if (!meta || !team) return;
     if (meta.state !== 'playing') { if (game) stopGame(); if (meta.state === 'lobby' && $('s-play').hidden === false) show('s-wait'); return; }
-    if (round === meta.round || store.now() >= meta.endAt) return;
+    if (round === meta.round || now() >= meta.endAt) return;
     round = meta.round; const my = round;
     let saved = null; try { saved = await store.get(mine('stats')); } catch (e) {}
     if (my !== round || !joined) return;
     begin(saved);
   }
   // 새로고침해도 마지막 점수가 남도록 이 컴퓨터에도 잠깐 적어 둔다
-  const tag = () => `${store.uid}/${code}/${meta.createdAt}/${meta.round}`;
-  function keep(s) { try { localStorage.setItem('taja-now', JSON.stringify({ tag:tag(), s })); } catch (e) {} }
+  const tag = () => solo ? 'solo' : `${store.uid}/${code}/${meta.createdAt}/${meta.round}`;
+  function keep(s) { if (solo) return; try { localStorage.setItem('taja-now', JSON.stringify({ tag:tag(), s })); } catch (e) {} }
   function begin(saved) {
-    try { const k = JSON.parse(localStorage.getItem('taja-now')); if (k && k.tag === tag() && (!saved || k.s.ok > saved.ok)) saved = k.s; } catch (e) {}
-    show('s-play'); stopGame(); lastSent = ''; tug(); $('myStats').hidden = true;
+    try { const k = solo ? null : JSON.parse(localStorage.getItem('taja-now')); if (k && k.tag === tag() && (!saved || k.s.ok > saved.ok)) saved = k.s; } catch (e) {}
+    show('s-play'); stopGame(); lastSent = ''; $('tug').hidden = !!solo; $('soloBar').hidden = !solo; if (!solo) tug(); $('myStats').hidden = true;
     if (document.activeElement) document.activeElement.blur(); // 입력창이 남아 있으면 한글 입력기가 글쇠를 가로챈다
     game = new RainGame({
       field:$('field'), typed:$('typed'), keyboard:$('keyboard'), lang:meta.lang, stage:meta.stage, keyHelp:meta.help, stats:saved,
-      onStats:s => { stats = s; keep(s); $('pScore').textContent = s.score; $('pCombo').textContent = s.combo > 1 ? `${s.combo}연속` : ''; },
-      onNotice:notice, comboEl:$('combo'), sound:(k, n) => { if ($('sfx').checked) Sound.effect(k, n); }
+      onStats:s => { stats = s; keep(s); if (solo) soloCheck(s); $('pScore').textContent = s.score; $('pCombo').textContent = s.combo > 1 ? `${s.combo}연속` : ''; },
+      onNotice:notice, comboEl:$('combo'), sound:(k, n) => { if ($(solo ? 'qSfx' : 'sfx').checked) Sound.effect(k, n); }
     });
     game.onStats(stats = game.stats);
     clearInterval(cd); let started = false, n = 0;
     const clock = () => {
-      const now = store.now(), left = Math.max(0, meta.endAt - now);
-      if (now < meta.startAt) { const c = Math.ceil((meta.startAt - now) / 1000); $('count').hidden = false; $('count').textContent = Math.min(c, 5); }
-      else if (!started) { started = true; $('count').hidden = true; game.start(); }
+      const t = now(), left = Math.max(0, meta.endAt - t);
+      if (t < meta.startAt) { const c = Math.ceil((meta.startAt - t) / 1000); $('count').hidden = false; $('count').textContent = Math.min(c, 5); }
+      else if (!started) { started = true; $('count').hidden = true; game.start(); if (solo && $('qBgm').checked) { Sound.volume(.35); Sound.choose(-1); Sound.play(); } }
       $('pTime').textContent = fmt(Math.min(left, meta.endAt - meta.startAt)); $('pTime').classList.toggle('hurry', left < 30000);
       if (started && ++n % 20 === 0) send();
+      if (left <= 0 && solo) { stopGame(); return soloEnd(); }
       if (left <= 0) { stopGame(); send(true); show('s-wait'); showEnd(); }
     };
     clock(); if (left0()) cd = setInterval(clock, 100);
   }
-  const left0 = () => meta.endAt > store.now();
+  const left0 = () => meta.endAt > now();
   function stopGame() { clearInterval(cd); if (game) { game.stop(); game = null; } $('count').hidden = true; }
   function send(force) {
-    if (!joined || !stats || !meta || meta.state !== 'playing' || store.now() < meta.startAt) return;
+    if (!joined || !stats || !meta || meta.state !== 'playing' || now() < meta.startAt) return;
     const s = { score:stats.score, ok:stats.ok, miss:stats.miss, best:stats.best, combo:stats.combo }, j = JSON.stringify(s);
     if (j === lastSent && !force) return; lastSent = j;
     store.set(mine('stats'), s).catch(() => { lastSent = ''; });
@@ -113,12 +115,55 @@
   let nt; function notice(t) { $('notice').textContent = t; $('notice').hidden = false; clearTimeout(nt); nt = setTimeout(() => $('notice').hidden = true, 1300); }
   const fmt = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
+  // ── 혼자 연습 ──
+  const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const pickd = n => { const e = document.querySelector(`input[name=${n}]:checked`); return e && e.value; };
+  const radios = (box, name, list, val) => { $(box).innerHTML = list.map(([v, t, s]) => `<label><input type="radio" name="${name}" value="${v}" ${String(v) === String(val) ? 'checked' : ''}><span>${t}${s ? `<small>${s}</small>` : ''}</span></label>`).join(''); };
+  const key = o => `${o.lang}-${o.stage}-${o.min}`;
+  function drawSolo() {
+    const o = Object.assign({ lang:'ko', stage:1, min:3, help:'auto' }, read('taja-solo-set', {}));
+    radios('qLang', 'qlang', [['ko','한글'],['en','영문']], o.lang); radios('qMin', 'qmin', [[1,'1분'],[3,'3분'],[5,'5분']], o.min);
+    radios('qHelp', 'qhelp', [['auto','점점 사라지게'],['on','항상 보이기'],['off','숨기기']], o.help); drawSoloStages(o.stage);
+  }
+  // 단계마다 고른 시간의 최고 기록을 함께 보여 준다
+  function drawSoloStages(stage) {
+    const lang = pickd('qlang'), min = pickd('qmin'), rec = read('taja-solo-best', {}), cur = stage || pickd('qstage');
+    radios('qStage', 'qstage', T.STAGES.map((s, i) => { const r = rec[key({ lang, stage:i+1, min })]; return [i+1, `${i+1}. ${T.stageName(lang, i+1)}`, r ? `최고 ${r.score}점 · ${r.kpm}타` : s[lang]]; }), cur);
+  }
+  $('qLang').addEventListener('change', () => drawSoloStages()); $('qMin').addEventListener('change', () => drawSoloStages());
+  $('soloBtn').onclick = () => { drawSolo(); $('soloResult').hidden = true; show('s-solo'); scrollTo(0, 0); };
+  $('soloExit').onclick = () => { solo = meta = null; show('s-join'); };
+  $('soloStart').onclick = () => {
+    const o = { lang:pickd('qlang'), stage:+pickd('qstage'), min:+pickd('qmin'), help:pickd('qhelp') }; write('taja-solo-set', o);
+    if ($('qSfx').checked) { Sound.volume(.4); Sound.effect('beep'); }
+    const old = read('taja-solo-best', {})[key(o)]; solo = { ...o, old:old || null, beat:false };
+    const startAt = now() + 3000; stats = null; team = null;
+    meta = { state:'solo', lang:o.lang, stage:o.stage, help:o.help, startAt, endAt:startAt + o.min * 60000 };
+    $('s-play').className = 'play B'; $('pTeam').textContent = '혼자 연습';
+    $('soloGoal').textContent = old ? `내 최고 기록 ${old.score}점` : '첫 기록에 도전!'; begin(null);
+  };
+  function soloCheck(s) {
+    if (!solo.old || solo.beat || s.score <= solo.old.score) return;
+    solo.beat = true; $('soloGoal').textContent = '최고 기록을 넘었어요! 계속 가요!'; notice('최고 기록 돌파!');
+  }
+  $('soloQuit').onclick = () => { stopGame(); Sound.stop(); solo = meta = null; $('soloResult').hidden = true; drawSolo(); show('s-solo'); };
+  const cells = (s, min) => { const all = s.ok + s.miss; return [['점수', s.score], ['분당 타수', Math.round(s.ok / min)], ['정확도', all ? Math.round(s.ok / all * 100) + '%' : '-'], ['최고 연속', s.best]].map(x => `<div><b>${x[1]}</b>${x[0]}</div>`).join(''); };
+  function soloEnd() {
+    Sound.stop(); const o = solo, s = stats, kpm = Math.round(s.ok / o.min), isNew = s.score > (o.old ? o.old.score : 0);
+    if (isNew) { const rec = read('taja-solo-best', {}); rec[key(o)] = { score:s.score, kpm }; write('taja-solo-best', rec); }
+    $('soloHead').textContent = !isNew ? '수고했어요!' : o.old ? '최고 기록을 새로 썼어요!' : '첫 기록이 생겼어요!'; $('soloStats').innerHTML = cells(s, o.min);
+    $('soloBest').textContent = isNew ? (o.old ? `이전 최고 ${o.old.score}점보다 ${s.score - o.old.score}점 올랐어요.` : '다음에는 이 기록을 넘어 보세요.') : o.old ? `내 최고 기록은 ${o.old.score}점이에요. ${o.old.score - s.score ? `${o.old.score - s.score}점 남았어요.` : '똑같이 해냈어요!'}` : '낱말을 하나라도 맞히면 기록이 남아요.';
+    solo = meta = null; $('soloResult').hidden = false; drawSolo(); show('s-solo'); scrollTo(0, 0);
+    // 게임이 끝날 때 누르던 엔터·스페이스가 바로 다음 판을 시작하지 않게 한다
+    $('soloStart').disabled = true; setTimeout(() => { $('soloStart').disabled = false; }, 1200); $('soloStart').textContent = '한 판 더';
+  }
+
   function showEnd() {
     show('s-wait');
     $('wMsg').textContent = meta.state === 'ended' ? '결과는 앞 화면에서 확인하세요. 다음 판을 기다려 주세요.' : '끝! 점수를 모으는 중입니다. 앞 화면을 보세요.';
     if (!stats || round !== meta.round) return;
-    const min = (meta.endAt - meta.startAt) / 60000, all = stats.ok + stats.miss;
-    $('myStats').innerHTML = [['점수', stats.score], ['분당 타수', Math.round(stats.ok / min)], ['정확도', all ? Math.round(stats.ok / all * 100) + '%' : '-'], ['최고 연속', stats.best]].map(x => `<div><b>${x[1]}</b>${x[0]}</div>`).join('');
+    $('myStats').innerHTML = cells(stats, (meta.endAt - meta.startAt) / 60000);
     $('myStats').hidden = false;
   }
 })();

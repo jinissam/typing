@@ -165,3 +165,12 @@ tr.pick{cursor:pointer} tr.pick:hover{background:#3a318a}
 @media(prefers-reduced-motion:reduce){.field[data-fire="4"] .edge{animation:none}}
 .combo em{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-style:normal;font-size:20px;color:#fff;background:#160f36b3;border-radius:8px;padding:5px 12px} .combo em svg{width:24px;height:24px;color:var(--good)} .combo em.used{color:var(--mute)} .combo em.used svg{color:#7b74ad;transform:rotate(180deg)}
 .notice{top:auto;bottom:44px;z-index:1}
+/* 혼자 연습 */
+.or{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:15px;margin:4px 0 12px} .or::before,.or::after{content:'';flex:1;height:1px;background:var(--line)} #soloBtn{width:100%;font-size:1.1em}
+.solo{width:min(900px,100%);background:var(--paper);border-radius:18px;padding:clamp(18px,3vw,32px);display:grid;gap:20px} .solo h1{font-size:40px;text-shadow:0 0 18px var(--pink)} .solo .opts span{background:var(--solid)} .solo .opts input:checked+span{background:var(--ink)} .solo .sfx{margin-top:0}
+#soloResult{background:var(--solid);border:2px solid var(--pink);border-radius:14px;padding:20px;text-align:center} #soloResult h2{font-size:clamp(28px,5vw,42px)} #soloResult .mystats{margin:14px 0}
+.soloBar{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;min-height:30px;font-weight:700} .soloBar button{padding:.15em .8em;font-size:15px}
+/* 대기 화면의 타자 요령 그림 */
+.wait{width:min(1120px,100%);display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,1.55fr);gap:26px;align-items:center} .tipPic{margin:0} .tipPic img{display:block;width:100%;height:auto;max-height:calc(100dvh - 100px);object-fit:contain} .waitTeam .umb{width:min(210px,60%)} .waitTeam h2{font-size:clamp(34px,4.4vw,54px)} .waitTeam .mystats{grid-template-columns:1fr 1fr;margin:14px 0}
+@media(max-width:860px){.wait{grid-template-columns:1fr;width:min(560px,100%)}}
+.waitTeam:has(#myStats:not([hidden])) .umb{display:none}
