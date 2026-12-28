@@ -31,6 +31,7 @@
       err(x.message === 'slow' ? '연결이 되지 않아요. 인터넷을 확인하고 다시 눌러 주세요. 계속 안 되면 선생님께 알려 주세요.' : '들어가지 못했어요. 다시 눌러 보고, 계속 안 되면 선생님께 알려 주세요.');
     } finally { $('joinBtn').disabled = false; $('joinBtn').textContent = '입장하기'; }
   });
+  $('sfx').onchange = e => { if (e.target.checked) { Sound.volume(.4); Sound.effect('prize', 1); } };
   const limit = p => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('slow')), 12000))]);
 
   store.onConnection(ok => {
@@ -58,7 +59,7 @@
     $('waitBox').className = 'wait ' + (team ? cls() : ''); $('s-play').className = 'play ' + cls();
     const name = meta && team ? meta['team' + cls()] : '';
     $('wTeam').textContent = name || '팀을 정하는 중'; $('pTeam').textContent = name; $('wMe').textContent = nick;
-    if (meta && meta.state === 'lobby') { $('wMsg').textContent = `${meta.lang === 'ko' ? '한글' : '영문'} · ${T.STAGES[meta.stage-1].name}. 선생님이 시작하면 바로 게임이 열립니다.`; }
+    if (meta && meta.state === 'lobby') { $('wMsg').textContent = `${meta.lang === 'ko' ? '한글' : '영문'} · ${T.stageName(meta.lang, meta.stage)}. 선생님이 시작하면 바로 게임이 열립니다.`; }
     if (meta && meta.state === 'ended') showEnd();
   }
   function tug() {
@@ -87,7 +88,7 @@
     game = new RainGame({
       field:$('field'), typed:$('typed'), keyboard:$('keyboard'), lang:meta.lang, stage:meta.stage, keyHelp:meta.help, stats:saved,
       onStats:s => { stats = s; keep(s); $('pScore').textContent = s.score; $('pCombo').textContent = s.combo > 1 ? `${s.combo}연속` : ''; },
-      onNotice:notice
+      onNotice:notice, comboEl:$('combo'), sound:(k, n) => { if ($('sfx').checked) Sound.effect(k, n); }
     });
     game.onStats(stats = game.stats);
     clearInterval(cd); let started = false, n = 0;

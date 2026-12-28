@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>타자 빗물 대작전 · 선생님</title><link rel="icon" href="data:,"><link rel="stylesheet" href="css/style.css"></head>
+<html lang="ko"><head><meta charset="utf-8"><meta name="color-scheme" content="dark"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>타자 빗물 대작전 · 선생님</title><link rel="icon" href="data:,"><link rel="stylesheet" href="css/style.css?v=5"></head>
 <body>
+<canvas id="scene" aria-hidden="true"></canvas>
 <div class="offline" id="offline" hidden>연결이 끊겼어요. 다시 잇는 중…</div>
 <div class="t-wrap">
 <header class="t-top"><h1 id="title">타자 빗물 대작전</h1>
-  <label class="vol">배경 음악 <input type="range" id="vol" min="0" max="100" value="35" aria-label="배경 음악 크기"></label>
+  <label class="vol">배경 음악 <select id="track" aria-label="배경 음악 고르기"></select></label><button class="plain" id="tryBtn">미리 듣기</button><label class="vol">크기 <input type="range" id="vol" min="0" max="100" value="35" aria-label="배경 음악 크기"></label>
   <button class="plain" id="fullBtn">전체 화면</button><button class="plain" id="histBtn">지난 기록</button><button class="plain" id="manageBtn" hidden>학생 관리</button><button class="plain" id="closeBtn" hidden>방 닫기</button><button class="plain" id="outBtn" hidden>로그아웃</button></header>
 
 <main id="t-login" class="center" hidden><div class="join"><h1>선생님 화면</h1><p>등록된 선생님 구글 계정으로 로그인하세요.</p><button class="main" id="loginBtn">구글로 로그인</button><p class="err" id="loginErr" role="alert"></p></div></main>
@@ -25,7 +26,7 @@
 <main id="t-lobby" class="lobby" hidden>
   <section><p class="how">주소창에 <span class="addr" id="addr"></span></p><p class="how">입장 코드</p><div class="bigcode" id="bigcode"></div>
     <p class="how" id="lobbyInfo"></p><div class="actions" style="margin-top:18px"><button class="main" id="startBtn" disabled>시작</button><button id="shuffleBtn">팀 다시 섞기</button></div><p class="note" id="lobbyNote" style="margin-top:10px"></p></section>
-  <section class="rosters"><div class="roster A"><svg class="umb" viewBox="0 0 240 120" aria-hidden="true"><path d="M12 92A108 84 0 0 1 228 92Q210 78 192 92Q174 78 156 92Q138 78 120 92Q102 78 84 92Q66 78 48 92Q30 78 12 92Z" fill="currentColor"/><path d="M120 8V2M120 86v22q0 10 10 10t10-10" fill="none" stroke="#17313b" stroke-width="5" stroke-linecap="round"/></svg><h2 id="rA"></h2><p class="n" id="nA"></p><ul class="chips" id="lA"></ul></div><div class="roster B"><svg class="umb" viewBox="0 0 240 120" aria-hidden="true"><path d="M12 92A108 84 0 0 1 228 92Q210 78 192 92Q174 78 156 92Q138 78 120 92Q102 78 84 92Q66 78 48 92Q30 78 12 92Z" fill="currentColor"/><path d="M120 8V2M120 86v22q0 10 10 10t10-10" fill="none" stroke="#17313b" stroke-width="5" stroke-linecap="round"/></svg><h2 id="rB"></h2><p class="n" id="nB"></p><ul class="chips" id="lB"></ul></div></section>
+  <section class="rosters"><div class="roster A"><svg class="umb" viewBox="0 0 240 120" aria-hidden="true"><path d="M12 92A108 84 0 0 1 228 92Q210 78 192 92Q174 78 156 92Q138 78 120 92Q102 78 84 92Q66 78 48 92Q30 78 12 92Z" fill="currentColor"/><path d="M120 8V2M120 86v22q0 10 10 10t10-10" fill="none" stroke="#f4f2ff" stroke-width="5" stroke-linecap="round"/></svg><h2 id="rA"></h2><p class="n" id="nA"></p><ul class="chips" id="lA"></ul></div><div class="roster B"><svg class="umb" viewBox="0 0 240 120" aria-hidden="true"><path d="M12 92A108 84 0 0 1 228 92Q210 78 192 92Q174 78 156 92Q138 78 120 92Q102 78 84 92Q66 78 48 92Q30 78 12 92Z" fill="currentColor"/><path d="M120 8V2M120 86v22q0 10 10 10t10-10" fill="none" stroke="#f4f2ff" stroke-width="5" stroke-linecap="round"/></svg><h2 id="rB"></h2><p class="n" id="nB"></p><ul class="chips" id="lB"></ul></div></section>
 </main>
 
 <main id="t-board" class="board" hidden>
@@ -34,7 +35,7 @@
   <section class="tankside B"><h2 id="bB"></h2><div class="tank"><div class="water" id="wB"></div><div class="val"><span id="vB">0</span></div></div></section>
 </main>
 
-<main id="t-result" class="result" hidden><div id="winBox"><div id="winUmb"><svg class="umb" viewBox="0 0 240 120" aria-hidden="true"><path d="M12 92A108 84 0 0 1 228 92Q210 78 192 92Q174 78 156 92Q138 78 120 92Q102 78 84 92Q66 78 48 92Q30 78 12 92Z" fill="currentColor"/><path d="M120 8V2M120 86v22q0 10 10 10t10-10" fill="none" stroke="#17313b" stroke-width="5" stroke-linecap="round"/></svg></div><h2 id="winName"></h2></div><div class="vs" id="vs"></div><div class="awards" id="awards"></div>
+<main id="t-result" class="result" hidden><div id="winBox"><div id="winUmb"><svg class="umb" viewBox="0 0 240 120" aria-hidden="true"><path d="M12 92A108 84 0 0 1 228 92Q210 78 192 92Q174 78 156 92Q138 78 120 92Q102 78 84 92Q66 78 48 92Q30 78 12 92Z" fill="currentColor"/><path d="M120 8V2M120 86v22q0 10 10 10t10-10" fill="none" stroke="#f4f2ff" stroke-width="5" stroke-linecap="round"/></svg></div><h2 id="winName"></h2></div><div class="vs" id="vs"></div><div class="awards" id="awards"></div>
   <div class="actions"><button class="main" id="againBtn">한 판 더</button><button id="nextStageBtn">다음 단계로</button><button id="changeBtn">설정 바꾸기</button></div><p class="note">모두의 평균으로 겨룬 점수입니다. 기록은 이 컴퓨터에 저장했습니다.</p></main>
 </div>
 
@@ -42,6 +43,6 @@
 <dialog id="dlgManage" class="wide"><h3>학생 관리</h3><p class="note">이름을 누르면 닉네임을 바꾸거나 내보낼 수 있습니다. 흐린 이름은 접속이 끊긴 학생입니다.</p><ul class="chips A" id="mA" style="margin:14px 0"></ul><ul class="chips B" id="mB"></ul><div class="actions"><button class="plain" data-x>닫기</button></div></dialog>
 <dialog id="dlgHist" class="wide"><h3>지난 기록</h3><div class="actions" style="margin:0 0 12px"><select id="hCls" style="width:auto" aria-label="반 고르기"></select><button id="hCsv">엑셀용으로 내려받기</button><button id="hDel">모두 지우기</button><button class="plain" data-x>닫기</button></div><div class="scroll" id="hBody"></div></dialog>
 
-<script src="js/config.js"></script><script src="lib/firebase-app-compat.js"></script><script src="lib/firebase-auth-compat.js"></script><script src="lib/firebase-database-compat.js"></script>
-<script src="js/words.js"></script><script src="js/store.js"></script><script src="js/sound.js"></script><script src="js/teacher.js"></script>
+<script src="js/config.js?v=5"></script><script src="lib/firebase-app-compat.js?v=5"></script><script src="lib/firebase-auth-compat.js?v=5"></script><script src="lib/firebase-database-compat.js?v=5"></script>
+<script src="js/words.js?v=5"></script><script src="js/store.js?v=5"></script><script src="js/scene.js?v=5"></script><script src="js/sound.js?v=5"></script><script src="js/teacher.js?v=5"></script>
 </body></html>

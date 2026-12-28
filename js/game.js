@@ -2,49 +2,56 @@
 (function () {
   const T = window.Taja;
   const LANES = 9;
+  // 연속 성공 보상: 5개마다. 20번 뒤로는 계속 마지막 줄
+  const REWARDS = [
+    { at:5,  say:'좋아!',      plus:10, bits:16, colors:['#4df0b8','#ffffff'] },
+    { at:10, say:'대박!',      plus:20, bits:28, colors:['#3ec6ff','#ffffff','#4df0b8'] },
+    { at:15, say:'실화냐?!',    plus:30, bits:42, colors:['#ffb928','#ff5fa8','#ffffff'] },
+    { at:20, say:'FEVER!!',    plus:50, bits:64, colors:['#ff5fa8','#ffb928','#3ec6ff','#4df0b8','#a97bff'] }
+  ];
+  const UMBRELLA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13a10 9 0 0 1 20 0q-1.7-1.6-3.3 0-1.7-1.6-3.4 0-1.6-1.6-3.3 0-1.7-1.6-3.3 0-1.7-1.6-3.4 0-1.6-1.6-3.3 0z" fill="currentColor"/><path d="M12 13v6.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   class RainGame {
     // o: { field, typed, keyboard, lang, stage, keyHelp, stats, onStats, onNotice }
     constructor(o) {
       Object.assign(this, o);
-      this.pool = T.pool(o.lang, o.stage);
-      this.isWord = !!this.pool.words;
+      this.words = T.wordList(o.lang, o.stage); this.recent = [];
       this.stats = Object.assign({ score:0, ok:0, miss:0, best:0, combo:0 }, o.stats || {});
       this.level = 1; this.run = 0; this.lost = 0; this.wrongRun = 0; this.lockUntil = 0;
       this.drops = []; this.buf = []; this.count = 0; this.nextSpawn = 0; this.lanes = Array(LANES).fill(-9);
-      this.running = false;
+      this.running = false; this.umbrella = true;
       this.onKeyDown = e => this.key(e);
       this.frame = t => this.tick(t);
       this.buildKeyboard();
     }
+    // 속도가 오르면 하늘빛이 바뀐다 (노을 → 밤 → 오로라)
+    mood() { this.field.dataset.sky = this.level >= 8 ? 3 : this.level >= 4 ? 2 : 1; }
     start() {
+      this.mood(); this.showCombo();
       this.running = true; this.last = performance.now(); this.t = 0; this.nextSpawn = 0;
       addEventListener('keydown', this.onKeyDown);
       requestAnimationFrame(this.frame);
     }
     stop() {
-      this.running = false;
+      this.running = false; this.field.dataset.fire = 0; this.comboEl.textContent = '';
       removeEventListener('keydown', this.onKeyDown);
       this.drops.forEach(d => d.el.remove()); this.drops = []; this.buf = [];
       this.showTyped(); this.guide();
     }
 
     // ── 난이도: 잘 치면 빨라지고, 놓치면 느려진다 ──
-    fallTime() { return (this.isWord ? 15 : 10) * Math.pow(0.9, this.level - 1); }
-    spawnGap() { return Math.max(this.isWord ? 0.9 : 0.4, (this.isWord ? 3.2 : 1.7) * Math.pow(0.86, this.level - 1)); }
-    maxDrops() { return Math.min(this.isWord ? 8 : 9, 4 + this.level); }
+    fallTime() { return 14 * Math.pow(0.9, this.level - 1); }
+    spawnGap() { return Math.max(0.9, 2.9 * Math.pow(0.86, this.level - 1)); }
+    maxDrops() { return Math.min(8, 4 + this.level); }
 
     pick() {
       const clash = seq => this.drops.some(d => { const n = Math.min(d.seq.length, seq.length); for (let i=0;i<n;i++) if (d.seq[i]!==seq[i]) return false; return true; });
       for (let i=0;i<30;i++) {
-        if (this.isWord) {
-          const w = this.pool.words[Math.floor(Math.random()*this.pool.words.length)], k = T.toKeys(w, this.lang);
-          if (k && !clash(k.seq)) return { text:w, seq:k.seq, shown:k.shown };
-        } else {
-          const from = Math.random() < this.pool.freshRate ? this.pool.fresh : this.pool.old;
-          const tok = from[Math.floor(Math.random()*from.length)];
-          if (!clash([tok])) { const text = T.label(tok, this.lang); return { text, seq:[tok], shown:['', text] }; }
-        }
+        const w = this.words[Math.floor(Math.random()*this.words.length)], k = T.toKeys(w, this.lang);
+        if (!k || this.recent.includes(w) || clash(k.seq)) continue;
+        this.recent.push(w); if (this.recent.length > 15) this.recent.shift();
+        return { text:w, seq:k.seq, shown:k.shown };
       }
       return null;
     }
@@ -57,7 +64,7 @@
       d.gold = (++this.count % 15 === 0);
       d.y = 0; d.speed = 1 / this.fallTime();
       d.el = document.createElement('div');
-      d.el.className = 'drop' + (d.gold ? ' gold' : '') + (this.isWord ? ' word' : '');
+      d.el.className = 'drop' + ' word' + (d.gold ? ' gold' : '');
       d.el.innerHTML = '<b></b><span></span>'; d.el.lastChild.textContent = d.text;
       this.field.appendChild(d.el);
       const W = this.field.clientWidth, w = d.el.offsetWidth;
@@ -108,7 +115,7 @@
     }
     wrong() {
       const s = this.stats;
-      s.miss++; s.combo = 0; s.score = Math.max(0, s.score - 5); this.run = 0;
+      s.miss++; this.slip(); s.score = Math.max(0, s.score - 5); this.run = 0;
       this.typed.classList.remove('shake'); void this.typed.offsetWidth; this.typed.classList.add('shake');
       // 아무 글쇠나 마구 누르는 것을 막는다
       if (++this.wrongRun >= 5) { this.wrongRun = 0; this.lockUntil = performance.now() + 1500; this.onNotice('잠깐! 화면의 글자를 보고 천천히'); }
@@ -117,20 +124,54 @@
     clear(d) {
       const s = this.stats; let pts = 10 * d.seq.length * (d.gold ? 3 : 1);
       s.combo++; s.best = Math.max(s.best, s.combo);
-      if (s.combo % 10 === 0) { pts += 30; this.onNotice(`${s.combo}번 연속! +30`); }
+      const prize = s.combo % 5 === 0 ? REWARDS[Math.min(REWARDS.length, s.combo / 5) - 1] : null;
+      if (prize) pts += prize.plus;
       s.score += pts; this.buf = []; this.lost = 0;
       this.drops.splice(this.drops.indexOf(d), 1);
       const el = d.el; el.classList.add('pop'); el.lastChild.textContent = '+' + pts; el.firstChild.textContent = '';
       setTimeout(() => el.remove(), 420);
-      if (++this.run >= 8) { this.run = 0; if (this.level < 14) this.level++; }
-      this.sound && this.sound(d.gold ? 'gold' : 'ok');
+      if (++this.run >= 6) { this.run = 0; if (this.level < 14) { this.level++; this.mood(); } }
+      this.showCombo(true); if (prize) this.celebrate(prize, s.combo);
+      if (this.sound) { if (prize) this.sound('prize', Math.min(4, s.combo / 5)); else this.sound(d.gold ? 'gold' : 'ok', s.combo % 5); }
+    }
+
+    // 실수(오타나 놓친 낱말). 이어 가던 연속마다 한 번은 우산이 막아 준다.
+    slip() {
+      if (this.stats.combo > 0 && this.umbrella) {
+        this.umbrella = false; this.onNotice('우산이 막아 줬어요! 연속 유지'); this.showCombo();
+      } else { this.stats.combo = 0; this.umbrella = true; this.showCombo(); }
+    }
+
+    // ── 연속 성공 연출 ──
+    // 배경의 큰 숫자와 다음 보상까지 남은 칸
+    showCombo(bump) {
+      const n = this.stats.combo, el = this.comboEl;
+      this.field.dataset.fire = Math.min(4, Math.floor(n / 5));
+      if (n < 2) { el.textContent = ''; return; }
+      const full = n % 5 || 5;
+      el.innerHTML = `<b>${n}</b><span>${[1,2,3,4,5].map(i => `<i class="${i <= full ? 'on' : ''}"></i>`).join('')}</span><em class="${this.umbrella ? '' : 'used'}">${UMBRELLA}${this.umbrella ? '실수 한 번 OK' : '이제 조심!'}</em>`;
+      if (bump && !calm) el.firstChild.animate([{ transform:'scale(1.35)' }, { transform:'scale(1)' }], { duration:220, easing:'ease-out' });
+    }
+    celebrate(p, n) {
+      const f = this.field, W = f.clientWidth, H = f.clientHeight, big = document.createElement('div');
+      big.className = 'cheer c' + Math.min(4, n / 5); big.innerHTML = `<b>${p.say}</b><span>${n}번 연속 +${p.plus}</span>`; f.appendChild(big);
+      setTimeout(() => big.remove(), 1000);
+      if (calm) return;
+      big.animate([{ transform:'translate(-50%,-50%) scale(.3) rotate(-6deg)', opacity:0 }, { transform:'translate(-50%,-50%) scale(1.18) rotate(2deg)', opacity:1, offset:.22 }, { transform:'translate(-50%,-50%) scale(1)', opacity:1, offset:.75 }, { transform:'translate(-50%,-90%) scale(1)', opacity:0 }], { duration:1000, easing:'ease-out' });
+      for (let i = 0; i < p.bits; i++) {
+        const b = document.createElement('i'), a = Math.random() * 6.283, r = (.25 + Math.random() * .75) * Math.min(W * .45, 260 + n * 12), x = Math.cos(a) * r, y = Math.sin(a) * r * .7;
+        b.className = 'bit'; b.style.cssText = `left:${W/2}px;top:${H*.42}px;background:${p.colors[i % p.colors.length]};width:${7+Math.random()*8}px;height:${7+Math.random()*8}px;border-radius:${i%2?'50%':'2px'}`;
+        f.appendChild(b);
+        b.animate([{ transform:'translate(0,0) scale(1)', opacity:1 }, { transform:`translate(${x}px,${y}px) rotate(300deg) scale(1)`, opacity:1, offset:.6 }, { transform:`translate(${x*1.1}px,${y+90}px) rotate(500deg) scale(.4)`, opacity:0 }], { duration:800 + Math.random() * 500, easing:'cubic-bezier(.15,.7,.4,1)' }).onfinish = () => b.remove();
+      }
+      if (n >= 15) f.animate([{ transform:'translate(0,0)' }, { transform:'translate(-5px,3px)' }, { transform:'translate(5px,-3px)' }, { transform:'translate(-3px,2px)' }, { transform:'translate(0,0)' }], { duration:260 });
     }
     miss(d) {
       this.drops.splice(this.drops.indexOf(d), 1);
       d.el.classList.add('splash'); setTimeout(() => d.el.remove(), 350);
-      this.stats.combo = 0; this.run = 0;
+      this.slip(); this.run = 0;
       if (this.buf.length && !this.matches(this.buf).length) { this.buf = []; this.showTyped(); }
-      if (++this.lost >= 3) { this.lost = 0; if (this.level > 1) this.level--; }
+      if (++this.lost >= 3) { this.lost = 0; if (this.level > 1) { this.level--; this.mood(); } }
       this.guide(); this.onStats(this.stats);
     }
 
@@ -139,10 +180,8 @@
       this.typed.textContent = m.length ? m[0].shown[this.buf.length] : '';
       for (const d of this.drops) {
         const on = m.includes(d); d.el.classList.toggle('aim', on);
-        if (this.isWord) { // 다 친 글자까지 색을 바꾼다
-          const n = on ? this.solid(d, this.buf.length) : 0;
-          d.el.firstChild.textContent = d.text.slice(0, n); d.el.lastChild.textContent = d.text.slice(n);
-        }
+        const n = on ? this.solid(d, this.buf.length) : 0; // 다 친 글자까지 색을 바꾼다
+        d.el.firstChild.textContent = d.text.slice(0, n); d.el.lastChild.textContent = d.text.slice(n);
       }
     }
     solid(d, n) { const s = d.shown[n]; let i = 0; while (i < s.length && s[i] === d.text[i]) i++; return i; }

@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>타자 빗물 대작전</title><link rel="icon" href="data:,"><link rel="stylesheet" href="css/style.css"></head>
+<html lang="ko"><head><meta charset="utf-8"><meta name="color-scheme" content="dark"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>타자 빗물 대작전</title><link rel="icon" href="data:,"><link rel="stylesheet" href="css/style.css?v=5"></head>
 <body>
+<canvas id="scene" aria-hidden="true"></canvas>
 <div class="demo-flag" id="demo" hidden>체험 모드</div><div class="offline" id="offline" hidden>연결이 끊겼어요. 다시 잇는 중…</div>
 
 <main id="s-join" class="center"><form class="join" id="joinForm" autocomplete="off">
@@ -12,18 +13,19 @@
 </form></main>
 
 <main id="s-wait" class="center" hidden><div class="wait" id="waitBox">
-  <svg class="umb" viewBox="0 0 240 120" aria-hidden="true"><path d="M12 92A108 84 0 0 1 228 92Q210 78 192 92Q174 78 156 92Q138 78 120 92Q102 78 84 92Q66 78 48 92Q30 78 12 92Z" fill="currentColor"/><path d="M120 8V2M120 86v22q0 10 10 10t10-10" fill="none" stroke="#17313b" stroke-width="5" stroke-linecap="round"/></svg><h2 id="wTeam">팀을 정하는 중</h2><p class="me" id="wMe"></p><p id="wMsg">선생님이 시작하면 바로 게임이 열립니다.</p>
+  <svg class="umb" viewBox="0 0 240 120" aria-hidden="true"><path d="M12 92A108 84 0 0 1 228 92Q210 78 192 92Q174 78 156 92Q138 78 120 92Q102 78 84 92Q66 78 48 92Q30 78 12 92Z" fill="currentColor"/><path d="M120 8V2M120 86v22q0 10 10 10t10-10" fill="none" stroke="#f4f2ff" stroke-width="5" stroke-linecap="round"/></svg><h2 id="wTeam">팀을 정하는 중</h2><p class="me" id="wMe"></p><p id="wMsg">선생님이 시작하면 바로 게임이 열립니다.</p>
   <div class="mystats" id="myStats" hidden></div>
-  <div class="tips"><b>이렇게 해요</b><ul><li>왼손 검지는 F, 오른손 검지는 J 위에. 볼록한 표시가 있어요.</li><li>키보드 말고 화면을 보세요. 칠 글쇠를 화면 자판이 알려 줍니다.</li><li>틀리면 5점이 깎여요. 빠르기보다 정확하게!</li><li>10번 연속 성공하면 30점, 노란 빗방울은 점수 3배.</li></ul></div>
+  <label class="sfx"><input type="checkbox" id="sfx"> 효과음 켜기 <small>이어폰을 꽂은 사람만</small></label>
+  <div class="tips"><b>이렇게 해요</b><ul><li>왼손 검지는 F, 오른손 검지는 J 위에. 볼록한 표시가 있어요.</li><li>키보드 말고 화면을 보세요. 칠 글쇠를 화면 자판이 알려 줍니다.</li><li>틀리면 5점이 깎여요. 그래도 연속 기록은 우산이 한 번 지켜 줘요.</li><li>5번, 10번, 15번, 20번 연속 성공할 때마다 보너스! 노란 빗방울은 점수 3배.</li></ul></div>
 </div></main>
 
 <main id="s-play" class="play" hidden>
   <header class="hud"><div class="team" id="pTeam"></div><div class="time" id="pTime">5:00</div><div class="mine"><span id="pScore">0</span>점<small id="pCombo"></small></div>
     <div class="tug" aria-label="팀 평균 점수"><i class="A" id="tugA">0</i><i class="B" id="tugB">0</i></div></header>
-  <section class="field" id="field"><div class="ground"></div><div class="notice" id="notice" hidden></div><div class="count" id="count" hidden></div></section>
+  <section class="field" id="field"><canvas id="fieldScene" aria-hidden="true"></canvas><div class="combo" id="combo" aria-hidden="true"></div><div class="edge"></div><div class="ground"></div><div class="notice" id="notice" hidden></div><div class="count" id="count" hidden></div></section>
   <footer class="pad"><div class="typed" id="typed"></div><div class="keyboard" id="keyboard"></div></footer>
 </main>
 
-<script src="js/config.js"></script><script src="lib/firebase-app-compat.js"></script><script src="lib/firebase-auth-compat.js"></script><script src="lib/firebase-database-compat.js"></script>
-<script src="js/words.js"></script><script src="js/store.js"></script><script src="js/sound.js"></script><script src="js/game.js"></script><script src="js/student.js"></script>
+<script src="js/config.js?v=5"></script><script src="lib/firebase-app-compat.js?v=5"></script><script src="lib/firebase-auth-compat.js?v=5"></script><script src="lib/firebase-database-compat.js?v=5"></script>
+<script src="js/words.js?v=5"></script><script src="js/store.js?v=5"></script><script src="js/scene.js?v=5"></script><script src="js/sound.js?v=5"></script><script src="js/game.js?v=5"></script><script src="js/student.js?v=5"></script>
 </body></html>

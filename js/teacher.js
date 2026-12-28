@@ -3,12 +3,12 @@
   const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
   const PAGES = ['t-login','t-setup','t-lobby','t-board','t-result'];
   let page = '', code = null, meta = null, players = {}, offs = [], clockT, publishAt = 0, finishing = false, extra = 0, editing = false, sel = null, best = {}, feed = [];
-  const show = id => { page = id; PAGES.forEach(p => $(p).hidden = p !== id); const inRoom = ['t-lobby','t-board','t-result'].includes(id); $('manageBtn').hidden = $('closeBtn').hidden = !inRoom; };
+  const show = id => { page = id; PAGES.forEach(p => $(p).hidden = p !== id); const inRoom = ['t-lobby','t-board','t-result'].includes(id); $('manageBtn').hidden = $('closeBtn').hidden = !inRoom; $('tryBtn').hidden = id === 't-board' || id === 't-login'; };
   const P = s => `rooms/${code}` + (s ? '/' + s : '');
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
   const fmt = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-  const langName = l => l === 'ko' ? '한글' : '영문', stageName = m => `${m.stage}단계 ${T.STAGES[m.stage-1].name}`;
+  const langName = l => l === 'ko' ? '한글' : '영문', stageName = m => `${m.stage}단계 ${T.stageName(m.lang, m.stage)}`;
 
   // ── 설정 화면 ──
   const CLASSES = ['1반', '2반', '3반', '4반', '5반']; // 수업하는 반. 이름을 바꾸거나 더하려면 여기를 고친다
@@ -21,7 +21,7 @@
   const val = n => document.querySelector(`input[name=${n}]:checked`).value;
   function drawStages() {
     const lang = val('lang'), cur = document.querySelector('input[name=stage]:checked');
-    radios('oStage', 'stage', T.STAGES.map((s, i) => [i+1, `${i+1}. ${s.name}`, s.keys ? s.keys.map(k => T.label(k, lang)).join(' ') : s.hint]), cur ? cur.value : last.stage);
+    radios('oStage', 'stage', T.STAGES.map((s, i) => [i+1, `${i+1}. ${T.stageName(lang, i+1)}`, s[lang]]), Math.min(T.STAGES.length, cur ? cur.value : last.stage));
   }
   drawStages(); $('oLang').addEventListener('change', drawStages);
   const names = () => { const n = T.teamNames(today(), extra); $('nameA').value = n[0]; $('nameB').value = n[1]; };
@@ -110,7 +110,7 @@
     await store.update(P(), up);
   }
   $('startBtn').onclick = async () => {
-    $('startBtn').disabled = true; Sound.volume($('vol').value / 100); Sound.effect('beep');
+    $('startBtn').disabled = true; if (trying) stopTry(); Sound.volume($('vol').value / 100); Sound.effect('beep');
     const startAt = Math.round(store.now()) + 5000;
     try { await store.update(P('meta'), { state:'playing', round:(meta.round || 0) + 1, startAt, endAt:startAt + meta.min * 60000 }); }
     catch (e) { $('lobbyNote').textContent = '시작하지 못했습니다. 연결을 확인하고 다시 눌러 주세요.'; $('startBtn').disabled = false; }
@@ -121,7 +121,7 @@
     const tick = () => {
       const now = store.now(), left = meta.endAt - now;
       if (now < meta.startAt) { const c = Math.min(5, Math.ceil((meta.startAt - now) / 1000)); $('t-board').classList.add('cd'); $('bTime').textContent = c; if (shown !== c) { shown = c; Sound.effect('beep'); } $('gap').textContent = '손을 기본 자리에!'; $('vA').textContent = $('vB').textContent = 0; return; }
-      if (shown !== 'go') { shown = 'go'; $('t-board').classList.remove('cd'); Sound.effect('go'); Sound.volume($('vol').value / 100); Sound.play(); }
+      if (shown !== 'go') { shown = 'go'; $('t-board').classList.remove('cd'); Sound.effect('go'); Sound.stop(); Sound.volume($('vol').value / 100); Sound.choose(+$('track').value); Sound.play(); }
       $('bTime').textContent = fmt(Math.max(0, left)); $('bTime').classList.toggle('hurry', left < 30000); Sound.hurry(left < 30000);
       const a = avg('a'), b = avg('b'), p = Math.min(1, (now - meta.startAt) / (meta.endAt - meta.startAt)), top = Math.max(a, b, 1);
       const h = v => 4 + (v / top) * (10 + 78 * p) * (top > 1 ? 1 : 0);
@@ -137,8 +137,8 @@
   function track() {
     for (const [id, p] of Object.entries(players)) {
       const s = p.stats; if (!s || !p.team) continue;
-      const m = Math.floor(s.best / 10) * 10;
-      if (m >= 10 && m > (best[id] || 0)) { best[id] = m; feed.unshift({ t:p.team, x:`${p.nick} ${m}번 연속!` }); feed = feed.slice(0, 6); drawFeed(); }
+      const m = s.best < 20 ? Math.floor(s.best / 5) * 5 : Math.floor(s.best / 10) * 10; // 5, 10, 15, 20, 30…
+      if (m >= 5 && m > (best[id] || 0)) { best[id] = m; feed.unshift({ t:p.team, x:`${p.nick} ${m}번 연속!` }); feed = feed.slice(0, 6); drawFeed(); }
     }
   }
   const drawFeed = () => $('feed').innerHTML = feed.map(f => `<li class="${f.t.toUpperCase()}">${esc(f.x)}</li>`).join('');
@@ -151,14 +151,14 @@
     const hist = LS.get('taja-history', []);
     // 성장왕: 같은 반·같은 언어·같은 단계의 직전 기록보다 타수가 가장 많이 오른 학생
     let grow = null;
-    for (const r of rows) { const g = hist.filter(h => h.cls === meta.cls && h.lang === meta.lang && h.stage === meta.stage).reverse().map(h => h.rows.find(q => q.nick === r.nick)).find(Boolean); if (g && r.acc >= 70 && r.kpm > g.kpm && (!grow || r.kpm - g.kpm > grow.up)) grow = { nick:r.nick, team:r.team, up:r.kpm - g.kpm }; }
+    for (const r of rows) { const g = hist.filter(h => h.cls === meta.cls && h.lang === meta.lang && h.stageName === T.stageName(meta.lang, meta.stage)).reverse().map(h => h.rows.find(q => q.nick === r.nick)).find(Boolean); if (g && r.acc >= 70 && r.kpm > g.kpm && (!grow || r.kpm - g.kpm > grow.up)) grow = { nick:r.nick, team:r.team, up:r.kpm - g.kpm }; }
     const aw = [], put = (n, r, t) => r && aw.push({ n, nick:r.nick, team:r.team, t });
     let r = top(r => r.acc >= 70 && r.kpm > 0, 'kpm'); put('빠른 손', r, r && `분당 ${r.kpm}타`);
     r = top(r => r.keys >= 20 * meta.min / 5, 'acc'); put('정확한 손', r, r && `정확도 ${r.acc}%`);
     r = top(r => r.best > 0, 'best'); put('연속왕', r, r && `${r.best}번 연속`);
     if (grow) put('성장왕', grow, `분당 ${grow.up}타 상승`);
     const result = { a, b, win:a === b ? 'draw' : a > b ? 'a' : 'b', awards:aw };
-    hist.push({ at:Date.now(), cls:meta.cls, lang:meta.lang, stage:meta.stage, min:meta.min, teamA:meta.teamA, teamB:meta.teamB, a, b, rows });
+    hist.push({ at:Date.now(), cls:meta.cls, lang:meta.lang, stage:meta.stage, stageName:T.stageName(meta.lang, meta.stage), min:meta.min, teamA:meta.teamA, teamB:meta.teamB, a, b, rows });
     if (!LS.set('taja-history', hist.slice(-400))) alert('이 브라우저에 기록을 저장하지 못했습니다. 저장 공간이나 시크릿 창 여부를 확인해 주세요.');
     for (let i = 0; ; i++) { try { await store.update(P(), { result, 'live':{ a, b }, 'meta/state':'ended' }); break; } catch (e) { if (i > 3) { console.error(e); break; } await new Promise(r => setTimeout(r, 1500)); } }
   }
@@ -198,7 +198,7 @@
     const h = LS.get('taja-history', []), c = $('hCls').value, l = h.filter(x => !c || x.cls === c);
     $('hBody').innerHTML = l.length ? '<table><thead><tr><th>날짜</th><th>반</th><th>종류</th><th>결과</th><th class="num">인원</th><th class="num">평균 타수</th><th class="num">평균 정확도</th></tr></thead><tbody>' + l.slice().reverse().map(x => {
       const m = k => x.rows.length ? Math.round(x.rows.reduce((s, r) => s + r[k], 0) / x.rows.length) : 0, d = new Date(x.at);
-      return `<tr><td>${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}</td><td>${esc(x.cls)}</td><td>${langName(x.lang)} ${T.STAGES[x.stage-1].name}</td><td>${esc(x.teamA)} ${x.a} : ${x.b} ${esc(x.teamB)}</td><td class="num">${x.rows.length}</td><td class="num">${m('kpm')}</td><td class="num">${m('acc')}%</td></tr>`; }).join('') + '</tbody></table>' : '<p class="note">아직 기록이 없습니다. 한 판을 끝내면 여기에 쌓입니다.</p>';
+      return `<tr><td>${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}</td><td>${esc(x.cls)}</td><td>${langName(x.lang)} ${esc(x.stageName || x.stage + '단계(이전)')}</td><td>${esc(x.teamA)} ${x.a} : ${x.b} ${esc(x.teamB)}</td><td class="num">${x.rows.length}</td><td class="num">${m('kpm')}</td><td class="num">${m('acc')}%</td></tr>`; }).join('') + '</tbody></table>' : '<p class="note">아직 기록이 없습니다. 한 판을 끝내면 여기에 쌓입니다.</p>';
     $('hCsv').disabled = $('hDel').disabled = !h.length;
   }
   $('histBtn').onclick = () => { const cs = [...new Set(LS.get('taja-history', []).map(x => x.cls))].sort((a, b) => parseInt(a) - parseInt(b)); $('hCls').innerHTML = '<option value="">모든 반</option>' + cs.map(c => `<option>${esc(c)}</option>`).join(''); drawHist(); $('dlgHist').showModal(); };
@@ -207,10 +207,15 @@
   $('hCsv').onclick = () => {
     const c = $('hCls').value, cell = v => { v = String(v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
     const out = [['날짜','반','종류','단계','시간(분)','팀','닉네임','점수','분당 타수','정확도(%)','최고 연속']];
-    LS.get('taja-history', []).filter(x => !c || x.cls === c).forEach(x => x.rows.forEach(r => out.push([new Date(x.at).toLocaleString('ko-KR'), x.cls, langName(x.lang), `${x.stage}. ${T.STAGES[x.stage-1].name}`, x.min, r.team === 'a' ? x.teamA : x.teamB, r.nick, r.score, r.kpm, r.acc, r.best])));
+    LS.get('taja-history', []).filter(x => !c || x.cls === c).forEach(x => x.rows.forEach(r => out.push([new Date(x.at).toLocaleString('ko-KR'), x.cls, langName(x.lang), `${x.stage}. ${x.stageName || '이전 단계'}`, x.min, r.team === 'a' ? x.teamA : x.teamB, r.nick, r.score, r.kpm, r.acc, r.best])));
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + out.map(r => r.map(cell).join(',')).join('\r\n')], { type:'text/csv' })); a.download = `타자기록_${c || '전체'}_${today()}.csv`; a.click();
   };
 
+  $('track').innerHTML = Sound.tracks.map((t, i) => `<option value="${i}">${t}</option>`).join('') + '<option value="-1">매판 바꾸기</option>';
+  $('track').value = LS.get('taja-track', -1);
+  $('track').onchange = e => { LS.set('taja-track', +e.target.value); if (+e.target.value >= 0) Sound.choose(+e.target.value); };
+  let trying = null; const stopTry = () => { clearTimeout(trying); trying = null; if (page !== 't-board') Sound.stop(); $('tryBtn').textContent = '미리 듣기'; };
+  $('tryBtn').onclick = () => { if (trying) return stopTry(); if (page === 't-board') return; Sound.choose(+$('track').value); Sound.volume($('vol').value / 100); Sound.play(); $('tryBtn').textContent = '멈추기'; trying = setTimeout(stopTry, 25000); };
   $('vol').value = LS.get('taja-vol', 35); $('vol').oninput = e => { Sound.volume(e.target.value / 100); LS.set('taja-vol', +e.target.value); };
   $('fullBtn').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
   addEventListener('beforeunload', e => { if (meta && meta.state === 'playing') e.preventDefault(); });
@@ -243,7 +248,7 @@
       if (meta.state !== 'playing' || store.now() < meta.startAt || store.now() > meta.endAt) return;
       const up = {};
       for (const id in bots) { const p = players[id]; if (!p || !p.team) continue; const s = Object.assign({ score:0, ok:0, miss:0, best:0, combo:0 }, p.stats), b = bots[id];
-        for (let k = Math.round(b.v * 1.2 * Math.random()); k > 0; k--) if (Math.random() < b.e) { s.miss++; s.combo = 0; s.score = Math.max(0, s.score - 5); } else { s.ok++; s.combo++; s.best = Math.max(s.best, s.combo); s.score += 10 + (s.combo % 10 ? 0 : 30); }
+        for (let k = Math.round(b.v * 1.2 * Math.random()); k > 0; k--) if (Math.random() < b.e) { s.miss++; s.combo = 0; s.score = Math.max(0, s.score - 5); } else { s.ok++; s.combo++; s.best = Math.max(s.best, s.combo); s.score += 10 + (s.combo % 5 ? 0 : 20); }
         up[id + '/stats'] = s; }
       store.update(P('players'), up);
     }, 600);
