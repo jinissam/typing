@@ -1,0 +1,38 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      ".read": "auth != null && auth.token.email_verified === true && auth.token.email === '여기에_선생님_구글_이메일'",
+      ".write": "auth != null && auth.token.email_verified === true && auth.token.email === '여기에_선생님_구글_이메일'",
+      "$code": {
+        "meta": { ".read": "auth != null" },
+        "live": { ".read": "auth != null" },
+        "result": { ".read": "auth != null" },
+        "players": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            "nick": {
+              ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists() && root.child('rooms/' + $code + '/meta').exists()",
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 12"
+            },
+            "online": {
+              ".write": "auth != null && auth.uid === $uid && newData.exists() && newData.parent().child('nick').exists()",
+              ".validate": "newData.isBoolean()"
+            },
+            "stats": {
+              ".write": "auth != null && auth.uid === $uid && newData.exists() && data.parent().child('team').exists() && root.child('rooms/' + $code + '/meta/state').val() === 'playing' && now >= root.child('rooms/' + $code + '/meta/startAt').val() && now <= root.child('rooms/' + $code + '/meta/endAt').val() + 5000",
+              ".validate": "newData.hasChildren(['score', 'ok', 'miss', 'best', 'combo'])",
+              "score": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 500 + (now - root.child('rooms/' + $code + '/meta/startAt').val()) / 4" },
+              "ok": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20000" },
+              "miss": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20000" },
+              "best": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20000" },
+              "combo": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20000" },
+              "$other": { ".validate": false }
+            }
+          }
+        }
+      }
+    }
+  }
+}
