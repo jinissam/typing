@@ -177,3 +177,11 @@ tr.pick{cursor:pointer} tr.pick:hover{background:#e4f3fd}
 @media(max-width:860px){.wait{grid-template-columns:1fr;width:min(560px,100%)}}
 .waitTeam:has(#myStats:not([hidden])) .umb{display:none}
 .mid{background:var(--paper);border-radius:18px;padding:12px} .mid .time,.gap,.hot{background:none}
+/* 시간 종료 안내 */
+.timeup{position:fixed;inset:0;z-index:30;display:grid;place-items:center;text-align:center;background:#17324dc9;animation:in .2s} .timeup>div{background:#fff;border:10px solid var(--pink);border-radius:32px;padding:clamp(24px,5vh,52px) clamp(28px,7vw,110px);animation:stamp .35s ease-out}
+.timeup b{display:block;font-family:var(--disp);font-weight:400;font-size:clamp(58px,11vw,150px);line-height:1.1;color:#c92a55} .timeup p{font-size:clamp(20px,2.8vw,36px);font-weight:700} .timeup span{display:block;margin-top:.3em;font-family:var(--disp);font-size:clamp(28px,4vw,54px);color:var(--b-deep)}
+@keyframes stamp{from{transform:scale(1.7);opacity:0}} .hud .time.last{animation:tick 1s ease-out infinite} @keyframes tick{from{transform:scale(1.5)}to{transform:scale(1)}}
+/* 대기 화면의 빠른 설정 */
+.quick{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px 14px} .quick legend{margin-bottom:6px} .quick label{font-weight:700;font-size:16px} .quick .long{grid-column:1/-1} .quick select{margin-top:3px;padding:.4em .6em;font-weight:700} .lobby .bigcode{font-size:clamp(80px,11vw,190px)}
+@media(prefers-reduced-motion:reduce){.timeup>div,.hud .time.last{animation:none}}
+.lobby .bigcode{font-size:clamp(76px,8.6vw,170px)} .quick{margin-top:8px;gap:6px 12px} .quick select{padding:.22em .5em} .lobby>section{padding:16px 20px} .lobby .actions{margin-top:12px!important}

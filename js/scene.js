@@ -45,9 +45,13 @@
       for (const d of bits) if (d.p) { d.y += d.v * dt * .06; d.a += dt * .0016; d.x += Math.sin(d.a) * dt * .03; if (d.y > H + 10) { d.y = -10; d.x = Math.random() * W; } g.beginPath(); g.ellipse(d.x, d.y, 6, 3.4, d.a, 0, 7); g.fill(); }
     }
     new ResizeObserver(size).observe(cv); size();
-    if (o.banner && document.fonts) document.fonts.load('20px DoHyeon', o.banner).then(() => { if (W) { draw(); paint(0); } }).catch(() => {});
+    const redraw = () => { if (W) { draw(); paint(0); } };
+    if (document.fonts) document.fonts.load('20px DoHyeon', '가').then(redraw).catch(() => {});
     if (!still) (function loop(t) { if (t - last > 33 && cv.clientWidth) { paint(Math.min(60, t - last)); last = t; } requestAnimationFrame(loop); })(0);
+    return { set(t) { o.banner = t; redraw(); if (document.fonts) document.fonts.load('20px DoHyeon', t || '가').then(redraw).catch(() => {}); } };
   }
-  scene(document.getElementById('scene'), { banner: BANNER, petals: 20, rain: 14 });
-  const f = document.getElementById('fieldScene'); if (f) scene(f, { petals: 14, rain: 22 });
+  const main = scene(document.getElementById('scene'), { banner: BANNER, petals: 20, rain: 14 });
+  const f = document.getElementById('fieldScene'), field = f && scene(f, { petals: 14, rain: 22 });
+  // 혼자 연습에서만 쓰는 현수막. reset()을 부르면 기본 문구로 돌아간다(팀전 게임 칸에는 현수막이 없다)
+  window.Banner = { base: BANNER, set(t) { main.set(t); if (field) field.set(t); }, reset() { main.set(BANNER); if (field) field.set(''); } };
 })();

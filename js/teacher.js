@@ -30,6 +30,7 @@
   const teams = () => ({ teamA:$('nameA').value.trim() || '노랑 팀', teamB:$('nameB').value.trim() || '파랑 팀' });
   function openSetup() {
     show('t-setup'); $('title').textContent = '타자 빗물 대작전'; $('demoNote').hidden = !IS_DEMO; $('setupErr').textContent = '';
+    $('cancelEdit').hidden = !editing;
     $('openBtn').textContent = editing ? '이 설정으로 준비하기' : '방 열기';
     document.querySelectorAll('input[name=cls]').forEach(i => i.disabled = editing);
   }
@@ -93,9 +94,22 @@
     $('bigcode').textContent = code; $('startBtn').disabled = !na || !nb;
     $('lobbyNote').textContent = !na || !nb ? '두 팀에 한 명씩 들어오면 시작할 수 있습니다.' : '이름을 누르면 닉네임을 바꾸거나 팀을 옮기거나 내보낼 수 있습니다.';
     $('addr').textContent = location.protocol === 'file:' ? 'index.html을 여세요' : location.host + location.pathname.replace(/teacher\.html$/, '');
+    drawQuick();
     $('lobbyInfo').textContent = `${meta.min}분 경기 · ${na + nb}명 입장`;
     if (page === 't-board') track();
   }
+  // 대기 화면에서 바로 바꾸는 설정. 고르는 즉시 학생 화면에도 반영된다
+  function drawQuick() {
+    if (document.activeElement && document.activeElement.closest('.quick')) return; // 고르는 중에는 건드리지 않는다
+    $('kStage').innerHTML = T.STAGES.map((s, i) => `<option value="${i+1}">${i+1}. ${T.stageName(meta.lang, i+1)}</option>`).join('');
+    $('kLang').value = meta.lang; $('kMin').value = meta.min; $('kStage').value = meta.stage; $('kHelp').value = meta.help;
+  }
+  for (const [id, k] of [['kLang','lang'],['kMin','min'],['kStage','stage'],['kHelp','help']]) $(id).onchange = async e => {
+    const v = k === 'min' || k === 'stage' ? +e.target.value : e.target.value; e.target.blur();
+    if (!meta || meta.state !== 'lobby') return;
+    try { await store.update(P('meta'), { [k]:v }); LS.set('taja-setup', { ...LS.get('taja-setup', {}), cls:meta.cls, lang:meta.lang, stage:meta.stage, min:meta.min, help:meta.help, [k]:v }); }
+    catch (x) { console.error(x); $('lobbyNote').textContent = '바꾸지 못했습니다. 연결을 확인하고 다시 골라 주세요.'; drawQuick(); }
+  };
   $('shuffleBtn').onclick = () => {
     const ids = Object.keys(players).filter(i => players[i].nick), up = {}, first = Math.random() < .5 ? 0 : 1;
     ids.map(i => [Math.random(), i]).sort((a, b) => a[0] - b[0]).forEach(([, id], i) => up[id + '/team'] = (i + first) % 2 ? 'b' : 'a');
@@ -121,7 +135,7 @@
     const tick = () => {
       const now = store.now(), left = meta.endAt - now;
       if (now < meta.startAt) { const c = Math.min(5, Math.ceil((meta.startAt - now) / 1000)); $('t-board').classList.add('cd'); $('bTime').textContent = c; if (shown !== c) { shown = c; Sound.effect('beep'); } $('gap').textContent = '손을 기본 자리에!'; $('vA').textContent = $('vB').textContent = 0; return; }
-      if (shown !== 'go') { shown = 'go'; $('t-board').classList.remove('cd'); Sound.effect('go'); Sound.stop(); Sound.volume($('vol').value / 100); Sound.choose(+$('track').value); Sound.play(); }
+      if (shown !== 'go' && shown !== 'end') { shown = 'go'; $('t-board').classList.remove('cd'); Sound.effect('go'); Sound.stop(); Sound.volume($('vol').value / 100); Sound.choose(+$('track').value); Sound.play(); }
       $('bTime').textContent = fmt(Math.max(0, left)); $('bTime').classList.toggle('hurry', left < 30000); Sound.hurry(left < 30000);
       const a = avg('a'), b = avg('b'), p = Math.min(1, (now - meta.startAt) / (meta.endAt - meta.startAt)), top = Math.max(a, b, 1);
       const h = v => 4 + (v / top) * (10 + 78 * p) * (top > 1 ? 1 : 0);
@@ -129,6 +143,7 @@
       const d = Math.abs(a - b); $('gap').textContent = top < 10 ? '빗방울을 모으는 중' : d < Math.max(5, top * .03) ? '막상막하!' : `${a > b ? meta.teamA : meta.teamB} ${d}점 앞서요`;
       $('bInfo').textContent = `점수는 팀 평균 · ${list('a').length}명 대 ${list('b').length}명`;
       if (now > publishAt) { publishAt = now + 1500; store.set(P('live'), { a, b }).catch(() => {}); }
+      if (left <= 0 && shown !== 'end') { shown = 'end'; Sound.stop(); Sound.effect('end'); $('timeup').hidden = false; setTimeout(() => $('timeup').hidden = true, 2800); }
       if (left < -2500 && !finishing) finish();
     };
     clearInterval(clockT); clockT = setInterval(tick, 200); tick();
@@ -144,7 +159,7 @@
   const drawFeed = () => $('feed').innerHTML = feed.map(f => `<li class="${f.t.toUpperCase()}">${esc(f.x)}</li>`).join('');
 
   async function finish() {
-    finishing = true; clearInterval(clockT); clockT = null; Sound.stop(); Sound.effect('end');
+    finishing = true; clearInterval(clockT); clockT = null; Sound.stop();
     const a = avg('a'), b = avg('b');
     const rows = Object.values(players).filter(p => p.team && p.stats).map(p => ({ nick:p.nick, team:p.team, score:p.stats.score, kpm:Math.round(p.stats.ok / meta.min), acc:p.stats.ok + p.stats.miss ? Math.round(p.stats.ok / (p.stats.ok + p.stats.miss) * 100) : 0, best:p.stats.best, keys:p.stats.ok }));
     const top = (f, k) => rows.filter(f).sort((x, y) => y[k] - x[k])[0];
@@ -171,6 +186,7 @@
     $('awards').innerHTML = (r.awards || []).map(w => `<div class="${w.team.toUpperCase()}"><small>${w.n}</small><b>${esc(w.nick)}</b>${w.t}</div>`).join('');
     $('nextStageBtn').hidden = meta.stage >= T.STAGES.length;
   }
+  $('cancelEdit').onclick = () => { editing = false; page = ''; route(); };
   $('againBtn').onclick = () => prepare();
   $('nextStageBtn').onclick = () => { meta.stage++; prepare(); };
   $('changeBtn').onclick = () => { editing = true; for (const k of ['cls','lang','min','help']) document.querySelector(`input[name=${k}][value="${meta[k]}"]`).checked = true; drawStages(); document.querySelector(`input[name=stage][value="${meta.stage}"]`).checked = true; $('nameA').value = meta.teamA; $('nameB').value = meta.teamB; openSetup(); };

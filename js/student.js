@@ -99,10 +99,17 @@
       else if (!started) { started = true; $('count').hidden = true; game.start(); if (solo && $('qBgm').checked) { Sound.volume(.35); Sound.choose(-1); Sound.play(); } }
       $('pTime').textContent = fmt(Math.min(left, meta.endAt - meta.startAt)); $('pTime').classList.toggle('hurry', left < 30000);
       if (started && ++n % 20 === 0) send();
+      $('pTime').classList.toggle('last', started && left < 10000);
+      if (left <= 0) timeUp();
       if (left <= 0 && solo) { stopGame(); return soloEnd(); }
       if (left <= 0) { stopGame(); send(true); show('s-wait'); showEnd(); }
     };
     clock(); if (left0()) cd = setInterval(clock, 100);
+  }
+  // 끝난 것을 확실히 알 수 있게 화면 전체에 3초 동안 띄운다
+  let tut; function timeUp() {
+    $('timeupScore').textContent = `내 점수 ${stats.score}점`; $('timeup').hidden = false; clearTimeout(tut); tut = setTimeout(() => $('timeup').hidden = true, 3000);
+    if ($(solo ? 'qSfx' : 'sfx').checked) Sound.effect('end');
   }
   const left0 = () => meta.endAt > now();
   function stopGame() { clearInterval(cd); if (game) { game.stop(); game = null; } $('count').hidden = true; }
@@ -132,8 +139,13 @@
     radios('qStage', 'qstage', T.STAGES.map((s, i) => { const r = rec[key({ lang, stage:i+1, min })]; return [i+1, `${i+1}. ${T.stageName(lang, i+1)}`, r ? `최고 ${r.score}점 · ${r.kpm}타` : s[lang]]; }), cur);
   }
   $('qLang').addEventListener('change', () => drawSoloStages()); $('qMin').addEventListener('change', () => drawSoloStages());
-  $('soloBtn').onclick = () => { drawSolo(); $('soloResult').hidden = true; show('s-solo'); scrollTo(0, 0); };
-  $('soloExit').onclick = () => { solo = meta = null; show('s-join'); };
+  // 현수막 글자: 이 브라우저의 혼자 연습 화면에만 적용된다
+  const bannerText = () => read('taja-banner', '') || Banner.base;
+  $('qBanner').oninput = e => { const t = e.target.value.trim(); if (BAD.test(t)) return; write('taja-banner', t); Banner.set(bannerText()); };
+  $('qBanner').onblur = e => { e.target.value = bannerText(); };
+  $('qBannerReset').onclick = () => { write('taja-banner', ''); $('qBanner').value = Banner.base; Banner.set(Banner.base); };
+  $('soloBtn').onclick = () => { drawSolo(); $('qBanner').value = bannerText(); Banner.set(bannerText()); $('soloResult').hidden = true; show('s-solo'); scrollTo(0, 0); };
+  $('soloExit').onclick = () => { Banner.reset(); solo = meta = null; show('s-join'); };
   $('soloStart').onclick = () => {
     const o = { lang:pickd('qlang'), stage:+pickd('qstage'), min:+pickd('qmin'), help:pickd('qhelp') }; write('taja-solo-set', o);
     if ($('qSfx').checked) { Sound.volume(.4); Sound.effect('beep'); }
@@ -156,7 +168,7 @@
     $('soloBest').textContent = isNew ? (o.old ? `이전 최고 ${o.old.score}점보다 ${s.score - o.old.score}점 올랐어요.` : '다음에는 이 기록을 넘어 보세요.') : o.old ? `내 최고 기록은 ${o.old.score}점이에요. ${o.old.score - s.score ? `${o.old.score - s.score}점 남았어요.` : '똑같이 해냈어요!'}` : '낱말을 하나라도 맞히면 기록이 남아요.';
     solo = meta = null; $('soloResult').hidden = false; drawSolo(); show('s-solo'); scrollTo(0, 0);
     // 게임이 끝날 때 누르던 엔터·스페이스가 바로 다음 판을 시작하지 않게 한다
-    $('soloStart').disabled = true; setTimeout(() => { $('soloStart').disabled = false; }, 1200); $('soloStart').textContent = '한 판 더';
+    $('soloStart').disabled = true; setTimeout(() => { $('soloStart').disabled = false; }, 3000); $('soloStart').textContent = '한 판 더';
   }
 
   function showEnd() {
