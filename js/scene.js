@@ -1,5 +1,6 @@
 // 맑은 봄날의 학교. 풍경은 한 번만 그리고 꽃잎과 가랑비만 움직여 오래된 컴퓨터에서도 가볍다.
 (function () {
+  const BANNER = '정보'; // 학교 건물에 걸린 현수막 글자. 여기만 고치면 바뀐다
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // o.banner: 현수막 글자(게임 칸에서는 칠 낱말과 헷갈리므로 넣지 않는다), o.petals·o.rain: 개수
   function scene(cv, o) {
@@ -22,7 +23,7 @@
       disc(cx, gy - th + 46 * u, 31 * u, '#fff'); b.strokeStyle = '#17324d'; b.lineWidth = 4 * u; b.beginPath(); b.arc(cx, gy - th + 46 * u, 31 * u, 0, 7); b.moveTo(cx, gy - th + 26 * u); b.lineTo(cx, gy - th + 46 * u); b.lineTo(cx + 15 * u, gy - th + 53 * u); b.stroke();
       for (let f = 0; f < 3; f++) for (let i = 0; i < 10; i++) { const wx = x0 + (i + .5) * bw / 10 - 24 * u; if (Math.abs(wx + 24 * u - cx) < tw / 2 + 12 * u) continue; const wy = y0 + 18 * u + f * 60 * u; b.fillStyle = '#fff'; b.fillRect(wx - 3 * u, wy - 3 * u, 54 * u, 42 * u); b.fillStyle = '#8fcbf0'; b.fillRect(wx, wy, 48 * u, 36 * u); b.fillStyle = 'rgba(255,255,255,.75)'; b.fillRect(wx + 22 * u, wy, 4 * u, 36 * u); }
       b.fillStyle = '#8a5a3c'; b.fillRect(cx - 36 * u, gy - 70 * u, 72 * u, 70 * u); b.fillStyle = '#bfe6fb'; b.fillRect(cx - 30 * u, gy - 64 * u, 27 * u, 58 * u); b.fillRect(cx + 3 * u, gy - 64 * u, 27 * u, 58 * u);
-      if (o.banner) { const by = gy - th + 98 * u, w = 330 * u; b.fillStyle = '#fff'; b.strokeStyle = '#ff7f9f'; b.lineWidth = 5 * u; b.fillRect(cx - w / 2, by, w, 62 * u); b.strokeRect(cx - w / 2, by, w, 62 * u); b.fillStyle = '#c92a55'; b.font = `${38 * u}px DoHyeon,sans-serif`; b.textAlign = 'center'; b.textBaseline = 'middle'; b.fillText(o.banner, cx, by + 33 * u); }
+      if (o.banner) { const by = gy - th + 98 * u; b.font = `${44 * u}px DoHyeon,sans-serif`; const w = Math.max(200 * u, b.measureText(o.banner).width + 80 * u); b.fillStyle = '#fff'; b.strokeStyle = '#ff7f9f'; b.lineWidth = 5 * u; b.fillRect(cx - w / 2, by, w, 62 * u); b.strokeRect(cx - w / 2, by, w, 62 * u); b.fillStyle = '#c92a55'; b.textAlign = 'center'; b.textBaseline = 'middle'; b.fillText(o.banner, cx, by + 33 * u); }
       // 운동장과 트랙
       b.fillStyle = '#9bd88a'; b.fillRect(0, gy, W, H - gy); b.fillStyle = '#f0b48c'; b.beginPath(); b.ellipse(cx, H + 30 * u, W * .52, (H - gy) * .98, 0, 0, 7); b.fill();
       b.strokeStyle = 'rgba(255,255,255,.85)'; b.lineWidth = 3 * u; for (const k of [.9, .78]) { b.beginPath(); b.ellipse(cx, H + 30 * u, W * .52 * k, (H - gy) * .98 * k, 0, 0, 7); b.stroke(); }
@@ -44,9 +45,9 @@
       for (const d of bits) if (d.p) { d.y += d.v * dt * .06; d.a += dt * .0016; d.x += Math.sin(d.a) * dt * .03; if (d.y > H + 10) { d.y = -10; d.x = Math.random() * W; } g.beginPath(); g.ellipse(d.x, d.y, 6, 3.4, d.a, 0, 7); g.fill(); }
     }
     new ResizeObserver(size).observe(cv); size();
-    if (o.banner && document.fonts) document.fonts.load('20px DoHyeon', '신입생 환영').then(() => { if (W) { draw(); paint(0); } }).catch(() => {});
+    if (o.banner && document.fonts) document.fonts.load('20px DoHyeon', o.banner).then(() => { if (W) { draw(); paint(0); } }).catch(() => {});
     if (!still) (function loop(t) { if (t - last > 33 && cv.clientWidth) { paint(Math.min(60, t - last)); last = t; } requestAnimationFrame(loop); })(0);
   }
-  scene(document.getElementById('scene'), { banner: '신입생 환영', petals: 20, rain: 14 });
+  scene(document.getElementById('scene'), { banner: BANNER, petals: 20, rain: 14 });
   const f = document.getElementById('fieldScene'); if (f) scene(f, { petals: 14, rain: 22 });
 })();
