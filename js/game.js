@@ -4,10 +4,10 @@
   const LANES = 9;
   // 연속 성공 보상: 5개마다. 20번 뒤로는 계속 마지막 줄
   const REWARDS = [
-    { at:5,  say:'좋아!',      plus:10, bits:16, colors:['#4df0b8','#ffffff'] },
-    { at:10, say:'대박!',      plus:20, bits:28, colors:['#3ec6ff','#ffffff','#4df0b8'] },
-    { at:15, say:'실화냐?!',    plus:30, bits:42, colors:['#ffb928','#ff5fa8','#ffffff'] },
-    { at:20, say:'FEVER!!',    plus:50, bits:64, colors:['#ff5fa8','#ffb928','#3ec6ff','#4df0b8','#a97bff'] }
+    { at:5,  say:'좋아!',      plus:10, bits:16, colors:['#0f9d63','#ffd65c'] },
+    { at:10, say:'대박!',      plus:20, bits:28, colors:['#1f6fe0','#ffd65c','#46d39a'] },
+    { at:15, say:'실화냐?!',    plus:30, bits:42, colors:['#ff9500','#ff5d86','#5aa9ff'] },
+    { at:20, say:'FEVER!!',    plus:50, bits:64, colors:['#ff5d86','#ff9500','#1f6fe0','#0f9d63','#9b5de5'] }
   ];
   const UMBRELLA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13a10 9 0 0 1 20 0q-1.7-1.6-3.3 0-1.7-1.6-3.4 0-1.6-1.6-3.3 0-1.7-1.6-3.3 0-1.7-1.6-3.4 0-1.6-1.6-3.3 0z" fill="currentColor"/><path d="M12 13v6.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -25,7 +25,7 @@
       this.frame = t => this.tick(t);
       this.buildKeyboard();
     }
-    // 속도가 오르면 하늘빛이 바뀐다 (노을 → 밤 → 오로라)
+    // 속도가 오르면 하늘빛이 바뀐다 (파란 하늘 → 벚꽃 하늘 → 무지개)
     mood() { this.field.dataset.sky = this.level >= 8 ? 3 : this.level >= 4 ? 2 : 1; }
     start() {
       this.mood(); this.showCombo();

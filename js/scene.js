@@ -1,42 +1,52 @@
-// 비 내리는 네온 도시. 건물은 한 번만 그리고 비만 움직여 오래된 컴퓨터에서도 가볍다.
+// 맑은 봄날의 학교. 풍경은 한 번만 그리고 꽃잎과 가랑비만 움직여 오래된 컴퓨터에서도 가볍다.
 (function () {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const SIGNS = ['코인노래방', '떡볶이', '24시 편의점', '포토부스', '분식', '만화카페', '오락실', '버블티'];
-  const NEON = ['#ff5fa8', '#3ec6ff', '#ffb928', '#a97bff', '#4df0b8'];
-  // o.signs: 글자 간판을 그릴지(게임 칸에서는 칠 낱말과 헷갈리므로 끈다), o.rain: 빗줄기 수
+  // o.banner: 현수막 글자(게임 칸에서는 칠 낱말과 헷갈리므로 넣지 않는다), o.petals·o.rain: 개수
   function scene(cv, o) {
-    const g = cv.getContext('2d'), base = document.createElement('canvas'); let W = 0, H = 0, drops = [], last = 0;
+    const g = cv.getContext('2d'), base = document.createElement('canvas'); let W = 0, H = 0, bits = [], last = 0;
     function draw() {
-      const b = base.getContext('2d'); let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const b = base.getContext('2d'); let seed = 11; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
       base.width = W; base.height = H; b.clearRect(0, 0, W, H);
-      const layer = (color, lo, hi, w, lit) => {
-        for (let x = -20; x < W;) {
-          const bw = w * (.6 + r()), bh = H * (lo + r() * (hi - lo)), y = H - bh; b.fillStyle = color; b.fillRect(x, y, bw, bh);
-          if (r() < .3) b.fillRect(x + bw * .5, y - H * .04, 3, H * .05);
-          for (let wy = y + 12; wy < H - 8; wy += 17) for (let wx = x + 8; wx < x + bw - 10; wx += 14) if (r() < lit) { b.fillStyle = r() < .75 ? 'rgba(255,214,140,.55)' : 'rgba(130,210,255,.5)'; b.fillRect(wx, wy, 6, 8); }
-          x += bw + 3;
-        }
-      };
-      layer('#2a2160', .28, .52, 90, .06); layer('#17123f', .14, .36, 120, .17);
-      if (o.signs) {
-        b.textAlign = 'center'; b.textBaseline = 'middle'; const n = Math.min(SIGNS.length, Math.floor(W / 190));
-        for (let i = 0; i < n; i++) { const c = NEON[i % 5], x = (i + .5) * W / n + (r() - .5) * 40, y = H * (.8 + r() * .13), fs = 19 + r() * 7; b.font = `${fs}px DoHyeon,sans-serif`; const w = b.measureText(SIGNS[i]).width + 26;
-          b.fillStyle = '#0f0b2c'; b.fillRect(x - w / 2, y - fs * .85, w, fs * 1.7); b.shadowColor = c; b.shadowBlur = 16; b.strokeStyle = c; b.lineWidth = 2.5; b.strokeRect(x - w / 2, y - fs * .85, w, fs * 1.7); b.fillStyle = c; b.fillText(SIGNS[i], x, y + 1); b.shadowBlur = 0; }
-      } else for (let i = 0; i < W / 170; i++) { const c = NEON[i % 5], x = r() * W, y = H * (.74 + r() * .16); b.shadowColor = c; b.shadowBlur = 14; b.fillStyle = c; b.fillRect(x, y, r() < .5 ? 5 : 44, r() < .5 ? 30 : 5); b.shadowBlur = 0; }
+      const u = Math.min(W / 1366, H / 620), gy = H * .84; // 땅 높이
+      const disc = (x, y, q, c) => { b.fillStyle = c; b.beginPath(); b.arc(x, y, q, 0, 7); b.fill(); };
+      const cloud = (x, y, s) => { b.fillStyle = '#ffffff'; b.beginPath(); for (const [dx, dy, q] of [[0,0,26],[30,-14,32],[64,-4,28],[92,4,20],[-26,6,18]]) { b.moveTo(x + dx * s + q * s, y + dy * s); b.arc(x + dx * s, y + dy * s, q * s, 0, 7); } b.fill(); b.fillRect(x - 28 * s, y + 4 * s, 124 * s, 20 * s); };
+      disc(W * .9, H * .15, 74 * u, 'rgba(255,224,130,.45)'); disc(W * .9, H * .15, 48 * u, '#ffd65c');
+      cloud(W * .1, H * .17, 1.1 * u); cloud(W * .36, H * .09, .8 * u); cloud(W * .67, H * .2, 1 * u);
+      // 먼 산
+      b.fillStyle = '#bfe3c8'; b.beginPath(); b.moveTo(0, gy); b.quadraticCurveTo(W * .16, gy - 190 * u, W * .36, gy - 60 * u); b.quadraticCurveTo(W * .62, gy - 210 * u, W * .84, gy - 70 * u); b.quadraticCurveTo(W * .94, gy - 130 * u, W, gy - 90 * u); b.lineTo(W, gy); b.fill();
+      // 학교 건물
+      const cx = W / 2, bw = 760 * u, bh = 196 * u, x0 = cx - bw / 2, y0 = gy - bh;
+      b.fillStyle = '#fff3dc'; b.fillRect(x0, y0, bw, bh); b.fillStyle = '#e98a6b'; b.fillRect(x0 - 10 * u, y0 - 14 * u, bw + 20 * u, 16 * u);
+      const tw = 168 * u, th = 290 * u; b.fillStyle = '#ffe6bd'; b.fillRect(cx - tw / 2, gy - th, tw, th);
+      b.fillStyle = '#d9705a'; b.beginPath(); b.moveTo(cx - tw / 2 - 14 * u, gy - th); b.lineTo(cx, gy - th - 58 * u); b.lineTo(cx + tw / 2 + 14 * u, gy - th); b.fill();
+      disc(cx, gy - th + 46 * u, 31 * u, '#fff'); b.strokeStyle = '#17324d'; b.lineWidth = 4 * u; b.beginPath(); b.arc(cx, gy - th + 46 * u, 31 * u, 0, 7); b.moveTo(cx, gy - th + 26 * u); b.lineTo(cx, gy - th + 46 * u); b.lineTo(cx + 15 * u, gy - th + 53 * u); b.stroke();
+      for (let f = 0; f < 3; f++) for (let i = 0; i < 10; i++) { const wx = x0 + (i + .5) * bw / 10 - 24 * u; if (Math.abs(wx + 24 * u - cx) < tw / 2 + 12 * u) continue; const wy = y0 + 18 * u + f * 60 * u; b.fillStyle = '#fff'; b.fillRect(wx - 3 * u, wy - 3 * u, 54 * u, 42 * u); b.fillStyle = '#8fcbf0'; b.fillRect(wx, wy, 48 * u, 36 * u); b.fillStyle = 'rgba(255,255,255,.75)'; b.fillRect(wx + 22 * u, wy, 4 * u, 36 * u); }
+      b.fillStyle = '#8a5a3c'; b.fillRect(cx - 36 * u, gy - 70 * u, 72 * u, 70 * u); b.fillStyle = '#bfe6fb'; b.fillRect(cx - 30 * u, gy - 64 * u, 27 * u, 58 * u); b.fillRect(cx + 3 * u, gy - 64 * u, 27 * u, 58 * u);
+      if (o.banner) { const by = gy - th + 98 * u, w = 330 * u; b.fillStyle = '#fff'; b.strokeStyle = '#ff7f9f'; b.lineWidth = 5 * u; b.fillRect(cx - w / 2, by, w, 62 * u); b.strokeRect(cx - w / 2, by, w, 62 * u); b.fillStyle = '#c92a55'; b.font = `${38 * u}px DoHyeon,sans-serif`; b.textAlign = 'center'; b.textBaseline = 'middle'; b.fillText(o.banner, cx, by + 33 * u); }
+      // 운동장과 트랙
+      b.fillStyle = '#9bd88a'; b.fillRect(0, gy, W, H - gy); b.fillStyle = '#f0b48c'; b.beginPath(); b.ellipse(cx, H + 30 * u, W * .52, (H - gy) * .98, 0, 0, 7); b.fill();
+      b.strokeStyle = 'rgba(255,255,255,.85)'; b.lineWidth = 3 * u; for (const k of [.9, .78]) { b.beginPath(); b.ellipse(cx, H + 30 * u, W * .52 * k, (H - gy) * .98 * k, 0, 0, 7); b.stroke(); }
+      // 벚나무
+      const tree = (x, s) => { const q = s * u; b.fillStyle = '#8a5a3c'; b.fillRect(x - 8 * q, gy - 92 * q, 16 * q, 104 * q); for (const [dx, dy, z, c] of [[-44,-112,46,'#ffc2d4'],[42,-114,48,'#ffb3c9'],[0,-156,56,'#ffcfdd'],[-22,-104,40,'#ffd9e5'],[24,-136,38,'#ffe3ec']]) disc(x + dx * q, gy + dy * q, z * q, c); };
+      for (const [x, s] of [[.045, 1.35], [.15, 1], [.85, 1.05], [.955, 1.4]]) tree(W * x, s);
+      for (let i = 0; i < 26; i++) disc(r() * W, gy + (H - gy) * r(), 3 * u, i % 3 ? '#ffd3e0' : '#fff');
     }
     function size() {
       const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h || (w === W && h === H)) return;
-      cv.width = W = w; cv.height = H = h; draw();
-      drops = Array.from({ length: Math.round(o.rain * W / 1000) }, () => ({ x: Math.random() * W, y: Math.random() * H, v: .5 + Math.random() * .6 })); paint(0);
+      cv.width = W = w; cv.height = H = h; draw(); const n = k => Math.round(k * W / 1000);
+      bits = Array.from({ length: n(o.petals) + n(o.rain) }, (_, i) => ({ p: i < n(o.petals), x: Math.random() * W, y: Math.random() * H, v: .6 + Math.random() * .5, a: Math.random() * 6 })); paint(0);
     }
     function paint(dt) {
-      g.clearRect(0, 0, W, H); g.drawImage(base, 0, 0); g.strokeStyle = 'rgba(190,205,255,.30)'; g.lineWidth = 1.3; g.beginPath();
-      for (const d of drops) { d.y += d.v * dt; d.x -= d.v * dt * .12; if (d.y > H) { d.y = -20; d.x = Math.random() * (W + 80); } g.moveTo(d.x, d.y); g.lineTo(d.x - 2.4, d.y + 20 * d.v); } g.stroke();
+      g.clearRect(0, 0, W, H); g.drawImage(base, 0, 0);
+      g.strokeStyle = 'rgba(70,140,205,.38)'; g.lineWidth = 1.6; g.beginPath();
+      for (const d of bits) if (!d.p) { d.y += d.v * dt * .8; if (d.y > H) { d.y = -20; d.x = Math.random() * W; } g.moveTo(d.x, d.y); g.lineTo(d.x - 2, d.y + 17 * d.v); } g.stroke();
+      g.fillStyle = '#ff9db8';
+      for (const d of bits) if (d.p) { d.y += d.v * dt * .06; d.a += dt * .0016; d.x += Math.sin(d.a) * dt * .03; if (d.y > H + 10) { d.y = -10; d.x = Math.random() * W; } g.beginPath(); g.ellipse(d.x, d.y, 6, 3.4, d.a, 0, 7); g.fill(); }
     }
     new ResizeObserver(size).observe(cv); size();
-    if (document.fonts) document.fonts.load('20px DoHyeon', '가').then(() => { if (W) { draw(); paint(0); } }).catch(() => {});
+    if (o.banner && document.fonts) document.fonts.load('20px DoHyeon', '신입생 환영').then(() => { if (W) { draw(); paint(0); } }).catch(() => {});
     if (!still) (function loop(t) { if (t - last > 33 && cv.clientWidth) { paint(Math.min(60, t - last)); last = t; } requestAnimationFrame(loop); })(0);
   }
-  scene(document.getElementById('scene'), { signs: true, rain: 70 });
-  const f = document.getElementById('fieldScene'); if (f) scene(f, { signs: false, rain: 45 });
+  scene(document.getElementById('scene'), { banner: '신입생 환영', petals: 20, rain: 14 });
+  const f = document.getElementById('fieldScene'); if (f) scene(f, { petals: 14, rain: 22 });
 })();
