@@ -52,7 +52,7 @@
   }
   let sawTeam = false, sawNick = false;
   function leave(msg) {
-    if (!joined) return; joined = false; sawTeam = sawNick = false; offs.forEach(f => f()); stopGame(); meta = null; Banner.reset();
+    if (!joined) return; joined = false; sawTeam = sawNick = false; offs.forEach(f => f()); stopGame(); meta = null; hideRank(); Banner.reset();
     $('code').value = ''; show('s-join'); $('joinErr').textContent = msg; $('code').focus();
   }
   const cls = () => team === 'b' ? 'B' : 'A';
@@ -63,7 +63,7 @@
     if (meta && meta.state === 'lobby') { $('wMsg').textContent = `${meta.lang === 'ko' ? '한글' : '영문'} · ${T.stageName(meta.lang, meta.stage)}. 선생님이 시작하면 바로 게임이 열립니다.`; }
     else if (!meta || !team) $('wMsg').textContent = '선생님 화면에서 팀을 정하고 있어요.';
     if (meta) Banner.set(meta.banner);
-    if (meta && meta.state === 'ended') showEnd();
+    if (meta && meta.state === 'ended') showEnd(); else hideRank();
   }
   function tug() {
     const a = live.a || 0, b = live.b || 0;
@@ -173,9 +173,23 @@
     $('soloStart').disabled = true; setTimeout(() => { $('soloStart').disabled = false; }, 3000); $('soloStart').textContent = '한 판 더';
   }
 
+  // ── 끝난 뒤 순위: 내 등수와 10등까지. 11등부터는 내 줄을 아래에 따로 보여 준다 ──
+  let ranked = '';
+  const hideRank = () => { ranked = ''; $('myRank').hidden = true; $('tipPic').hidden = false; };
+  async function showRank() {
+    const k = `${code}/${meta.createdAt}/${meta.round}`; if (ranked === k) return; ranked = k;
+    let r = null; try { r = await store.get(P('result')); } catch (e) { console.error(e); }
+    if (ranked !== k || !joined || !meta || meta.state !== 'ended') return;
+    const l = (r && r.rank) || []; if (!l.length) { ranked = ''; return; }
+    const me = l.find(x => x.id === store.uid), txt = document.createElement('span');
+    const row = x => { txt.textContent = x.n; return `<li class="${x.t.toUpperCase()}${x.r <= 3 ? ' top' + x.r : ''}${x === me ? ' mine' : ''}"><i>${x.r}</i><b>${txt.innerHTML}</b><span>${x.s}점</span></li>`; };
+    $('myPlace').innerHTML = me ? `${l.length}명 중 <b>${me.r}등</b>` : '개인 순위';
+    $('rankList').innerHTML = l.slice(0, 10).map(row).join('') + (me && l.indexOf(me) >= 10 ? '<li class="dots">···</li>' + row(me) : '');
+    $('myRank').hidden = false; $('tipPic').hidden = true;
+  }
   function showEnd() {
-    show('s-wait');
-    $('wMsg').textContent = meta.state === 'ended' ? '결과는 앞 화면에서 확인하세요. 선생님이 다음 판을 준비하고 있어요.' : '끝! 점수를 모으는 중입니다. 앞 화면을 보세요.';
+    show('s-wait'); if (meta.state === 'ended') showRank();
+    $('wMsg').textContent = meta.state === 'ended' ? '선생님이 다음 판을 준비하고 있어요.' : '끝! 점수를 모으는 중입니다. 앞 화면을 보세요.';
     if (!stats || round !== meta.round) return;
     $('myStats').innerHTML = cells(stats, (meta.endAt - meta.startAt) / 60000);
     $('myStats').hidden = false;

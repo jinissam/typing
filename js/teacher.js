@@ -125,6 +125,7 @@
   // ── 경기 ──
   // 점수를 비우고 대기 화면으로
   async function prepare() {
+    if ($('dlgRank').open) $('dlgRank').close();
     const up = { 'live':null, 'result':null, 'meta':{ ...meta, state:'lobby', startAt:null, endAt:null } };
     for (const id in players) up[`players/${id}/stats`] = null;
     await store.update(P(), up);
@@ -164,10 +165,17 @@
   }
   const drawFeed = () => $('feed').innerHTML = feed.map(f => `<li class="${f.t.toUpperCase()}">${esc(f.x)}</li>`).join('');
 
+  // 개인 순위: 점수가 같으면 같은 등수
+  function ranking(done, rows) {
+    const l = rows.map((r, i) => ({ id:done[i][0], n:r.nick, t:r.team, s:r.score, k:r.kpm, c:r.acc })).sort((x, y) => y.s - x.s || y.c - x.c);
+    l.forEach((r, i) => { r.r = i && l[i-1].s === r.s ? l[i-1].r : i + 1; }); return l;
+  }
+  const rankRow = r => `<li class="${r.t.toUpperCase()}${r.r <= 3 ? ' top' + r.r : ''}"><i>${r.r}</i><b>${esc(r.n)}</b><span>${r.s}점</span></li>`;
   async function finish() {
     finishing = true; clearInterval(clockT); clockT = null; Sound.stop();
     const a = avg('a'), b = avg('b');
-    const rows = Object.values(players).filter(p => p.team && p.stats).map(p => ({ nick:p.nick, team:p.team, score:p.stats.score, kpm:Math.round(p.stats.ok / meta.min), acc:p.stats.ok + p.stats.miss ? Math.round(p.stats.ok / (p.stats.ok + p.stats.miss) * 100) : 0, best:p.stats.best, keys:p.stats.ok }));
+    const done = Object.entries(players).filter(([, p]) => p.team && p.stats);
+    const rows = done.map(([, p]) => ({ nick:p.nick, team:p.team, score:p.stats.score, kpm:Math.round(p.stats.ok / meta.min), acc:p.stats.ok + p.stats.miss ? Math.round(p.stats.ok / (p.stats.ok + p.stats.miss) * 100) : 0, best:p.stats.best, keys:p.stats.ok }));
     const top = (f, k) => rows.filter(f).sort((x, y) => y[k] - x[k])[0];
     const hist = LS.get('taja-history', []);
     // 성장왕: 같은 반·같은 언어·같은 단계의 직전 기록보다 타수가 가장 많이 오른 학생
@@ -178,7 +186,7 @@
     r = top(r => r.keys >= 20 * meta.min / 5, 'acc'); put('정확한 손', r, r && `정확도 ${r.acc}%`);
     r = top(r => r.best > 0, 'best'); put('연속왕', r, r && `${r.best}번 연속`);
     if (grow) put('성장왕', grow, `분당 ${grow.up}타 상승`);
-    const result = { a, b, win:a === b ? 'draw' : a > b ? 'a' : 'b', awards:aw };
+    const result = { a, b, win:a === b ? 'draw' : a > b ? 'a' : 'b', awards:aw, rank:ranking(done, rows) };
     hist.push({ at:Date.now(), cls:meta.cls, lang:meta.lang, stage:meta.stage, stageName:T.stageName(meta.lang, meta.stage), min:meta.min, teamA:meta.teamA, teamB:meta.teamB, a, b, rows });
     if (!LS.set('taja-history', hist.slice(-400))) alert('이 브라우저에 기록을 저장하지 못했습니다. 저장 공간이나 시크릿 창 여부를 확인해 주세요.');
     for (let i = 0; ; i++) { try { await store.update(P(), { result, 'live':{ a, b }, 'meta/state':'ended' }); break; } catch (e) { if (i > 3) { console.error(e); break; } await new Promise(r => setTimeout(r, 1500)); } }
@@ -190,8 +198,11 @@
     $('winName').textContent = draw ? '무승부!' : `${meta['team' + r.win.toUpperCase()]} 승리!`;
     $('vs').innerHTML = ['A', 'B'].map(L => `<div class="${L}"><b>${r[L.toLowerCase()]}</b>${esc(meta['team' + L])}</div>`).join('');
     $('awards').innerHTML = (r.awards || []).map(w => `<div class="${w.team.toUpperCase()}"><small>${w.n}</small><b>${esc(w.nick)}</b>${w.t}</div>`).join('');
+    const rk = r.rank || []; $('rankBox').hidden = !rk.length; $('t-result').classList.toggle('two', !!rk.length);
+    $('rankTop').innerHTML = rk.slice(0, 10).map(rankRow).join(''); $('rankAll').innerHTML = rk.map(rankRow).join(''); $('rankAll').style.setProperty('--rows', Math.max(10, Math.ceil(rk.length / 3))); $('rankMore').textContent = `전체 ${rk.length}명 순위 보기`; $('rankMore').hidden = rk.length <= 10;
     $('nextStageBtn').hidden = meta.stage >= T.STAGES.length;
   }
+  $('rankMore').onclick = () => $('dlgRank').showModal();
   $('cancelEdit').onclick = () => { editing = false; page = ''; route(); };
   $('againBtn').onclick = () => prepare();
   $('nextStageBtn').onclick = () => { meta.stage++; prepare(); };

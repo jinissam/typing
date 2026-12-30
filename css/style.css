@@ -191,3 +191,14 @@ tr.pick{cursor:pointer} tr.pick:hover{background:#e4f3fd}
 .hold{display:inline-flex;align-items:center;gap:7px;margin:0 0 .5em;padding:.34em .9em;border-radius:999px;background:#ffe3ea;color:#c92a55;font-family:Jua,var(--disp);font-size:clamp(24px,2.5vw,34px);line-height:1.2} .hold span{margin-right:5px}
 .hold i{width:9px;height:9px;border-radius:50%;background:#c92a55;animation:hop 1.2s ease-in-out infinite} .hold i:nth-of-type(2){animation-delay:.18s} .hold i:nth-of-type(3){animation-delay:.36s} @keyframes hop{0%,60%,100%{transform:none}30%{transform:translateY(-9px)}}
 @media(prefers-reduced-motion:reduce){.hold i{animation:none}}
+/* 개인 순위 */
+.rankBox{background:var(--solid);border:3px solid var(--line);border-radius:18px;padding:16px 18px;text-align:center;min-width:0} .rankBox h3{font-size:32px;margin-bottom:8px} .rankBox button{margin-top:10px}
+.rank{list-style:none;margin:0;padding:0;display:grid;gap:5px;text-align:left} .rank li{display:grid;grid-template-columns:2.1em 1fr auto;gap:10px;align-items:center;background:var(--ts);border:3px solid transparent;border-radius:10px;padding:.16em .7em .16em .35em;font-size:19px;line-height:1.45}
+.rank i{font-style:normal;font-family:var(--disp);font-size:1.15em;text-align:center} .rank b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .rank span{font-weight:700;font-variant-numeric:tabular-nums}
+.rank .top1 i,.rank .top2 i,.rank .top3 i{border-radius:999px} .rank .top1 i{background:#ffd23f} .rank .top2 i{background:#cfd9e2} .rank .top3 i{background:#eab07c}
+.rank .mine{border-color:#c92a55;background:#ffe3ea} .rank .dots{display:block;background:none;text-align:center;padding:0;line-height:.8}
+.rank.all{grid-auto-flow:column;grid-template-rows:repeat(var(--rows,10),auto);grid-auto-columns:minmax(0,1fr);gap:6px 12px;max-height:66vh;overflow:auto} @media(max-width:800px){.rank.all{grid-auto-flow:row;grid-template-rows:none}}
+.myPlace{font-family:var(--disp);font-size:30px;margin-bottom:10px} .myPlace b{font-weight:400;font-size:62px;line-height:1;color:#c92a55}
+.resMain{display:grid;gap:18px;align-content:center;min-width:0} .result.two{max-width:1300px;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);align-items:center} .result.two h2{font-size:clamp(40px,5vw,84px)} .result.two .vs b{font-size:clamp(46px,5vw,78px)} .result.two .awards div{flex-basis:170px}
+@media(max-width:950px){.result.two{grid-template-columns:1fr}}
+.result.two{padding:16px 22px} .result.two .rankBox{padding:10px 16px} .result.two .rankBox h3{font-size:27px;margin-bottom:5px} .result.two .rank{gap:4px} .result.two .rank li{line-height:1.36}
